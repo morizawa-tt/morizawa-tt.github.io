@@ -7,21 +7,15 @@
 <meta name="description" content="Momo Li，设计系统与产品设计师。多品牌设计系统、Figma 插件、数字产品与可视化作品。">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/expanded.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="studio.css?v=chrome1">
+<link rel="stylesheet" href="studio.css?v=portrait1">
 <link rel="stylesheet" href="kit.css?v=brand3">
-<script src="studio.js?v=works3" defer></script>
+<script src="studio.js?v=portrait1" defer></script>
 <script src="thread.js" defer></script>
 <script src="play.js?v=ds1" defer></script>
 <script src="kit.js?v=brand2" defer></script>
 </head>
 <body id="top">
 <svg aria-hidden="true" width="0" height="0" class="kit-filter" xmlns="http://www.w3.org/2000/svg"><defs>
-<filter id="studio-silver" color-interpolation-filters="sRGB" x="-1%" y="-1%" width="102%" height="102%">
-<feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -5 5 0 0" result="violet"/>
-<feColorMatrix in="SourceGraphic" type="matrix" values="0.47 0.43 0.10 0 0  0.18 0.66 0.16 0 0  0.03 0.48 0.49 0 0  0 0 0 1 0" result="alloy"/>
-<feComposite in="alloy" in2="violet" operator="in" result="tint"/>
-<feComposite in="tint" in2="SourceGraphic" operator="over"/>
-</filter>
 <filter id="work-chrome" color-interpolation-filters="sRGB" x="-1%" y="-1%" width="102%" height="102%">
   <!-- Lift cool silver midtones while retaining dark grooves and white highlights. -->
   <feComponentTransfer in="SourceGraphic" result="chrome">
@@ -204,7 +198,13 @@
 </div></div>
 </section>
 <section class="about bound" id="about">
-<div class="portrait" aria-hidden="true"><img src="assets/2-3.webp" width="1024" height="1024" alt="" class="" decoding="async" loading="lazy" draggable="false"><img src="assets/2-3.webp" width="1024" height="1024" alt="" class="" decoding="async" loading="lazy" draggable="false"><img src="assets/2-3.webp" width="1024" height="1024" alt="" class="" decoding="async" loading="lazy" draggable="false"></div>
+<div class="portrait">
+  <video id="portrait-film" width="1024" height="1024" muted loop playsinline preload="none" poster="assets/2-3.webp" src="assets/portrait.mp4" aria-hidden="true" disablepictureinpicture></video>
+  <button id="portrait-control" aria-controls="portrait-film" aria-label="播放人像动画 / Play portrait animation" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 3 15 9-15 9z"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4h3.4v16H7zm6.7 0H17v16h-3.3z"/></svg>
+  </button>
+</div>
 <div class="bio"><h2 class="display">Momo <em>Li</em></h2>
 <p><span data-en="I’m Momo, a UI / UX designer based in Beijing. Over the past decade, I’ve moved from designing product interfaces to building multi-brand systems and making tools for other designers with AI." data-zh="我是 Momo，住在北京的 UI / UX 设计师。过去十年，我从画产品界面，到搭建多品牌设计系统，也开始用 AI 给设计师做工具。">我是 Momo，住在北京的 UI / UX 设计师。过去十年，我从画产品界面，到搭建多品牌设计系统，也开始用 AI 给设计师做工具。</span></p>
 <p><span data-en="I like starting small. Take a button. How does it hold up when the brand, the screen and the theme all change?" data-zh="我喜欢从一个小地方入手。比如一个按钮，换了品牌、屏幕和主题之后，它还能不能好用？">我喜欢从一个小地方入手。比如一个按钮，换了品牌、屏幕和主题之后，它还能不能好用？</span></p>
