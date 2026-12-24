@@ -4,7 +4,8 @@
 const lab=document.querySelector('#play');
 if(!lab)return;
 const $=s=>lab.querySelector(s), all=s=>Array.from(lab.querySelectorAll(s));
-const tabs=all('[data-scene]'), panels=all('[role=tabpanel]'), choices=all('[data-skin]'), widgets=all('[data-control]');
+const tabs=all('[data-scene]'), panels=all('[role=tabpanel]'), widgets=all('[data-control]');
+const brands=all('[data-brand]'),modes=all('[data-mode]'),maps=all('[data-map]');
 const frames=all('[data-icon]'),slots=all('[data-slot]'),preview=$('.kit-preview'),art=$('.kit-art');
 const color=$('#kit-color'),hex=$('#kit-hex'), master=$('[data-control=switch]'),minor=$('[data-control=checkbox]');
 const fix=$('#kit-fix'),feedback=$('.kit-feedback'),dim=$('#kit-dim');
@@ -12,9 +13,68 @@ const word=(z,e)=>document.documentElement.lang==='en'?e:z;
 const checked=(b,v)=>b.setAttribute('aria-checked',String(v));
 const pressed=(b,v)=>b.setAttribute('aria-pressed',String(v));
 const quiet=()=>document.body.classList.contains('quiet');
-const fills=choices.map(b=>b.style.getPropertyValue('--chip').trim().toUpperCase());
-let tab=0,theme=0,fill=fills[0],icon=0,body='options',bounds=true,enabled=true,important=true;
+// L1 sizes are shared. L2 aliases resolve to those sizes. Each brand selects
+// its own L2 references for the same L3 properties in the preview.
+const scales={
+  radius:{none:0,xs:4,sm:8,md:12,lg:20,xl:32,full:999},
+  space:{xs:4,sm:8,md:12,lg:16,xl:24,'2xl':32}
+};
+const properties={
+  'card-radius':{family:'radius',keys:['none','xs','sm','md','lg','xl']},
+  'card-padding':{family:'space',keys:['sm','md','lg','xl','2xl']},
+  'card-gap':{family:'space',keys:['xs','sm','md','lg','xl']},
+  'button-radius':{family:'radius',keys:['none','xs','sm','md','lg','full']}
+};
+// Illustrative dimensions. Mode changes only affect color, never geometry.
+function examples(){
+  return {
+    momo:{mode:'dark',light:'#80BA11',dark:'#C6FF43',
+      'card-radius':'lg','card-padding':'xl','card-gap':'lg','button-radius':'md'},
+    vt:{mode:'light',light:'#06AED4',dark:'#58DBF8',
+      'card-radius':'sm','card-padding':'lg','card-gap':'sm','button-radius':'xs'},
+    pu:{mode:'light',light:'#2970FF',dark:'#84ADFF',
+      'card-radius':'xl','card-padding':'2xl','card-gap':'xl','button-radius':'full'}
+  };
+}
+let presets=examples(),brand='momo',fill=presets.momo.dark;
+let tab=0,icon=0,body='options',bounds=true,enabled=true,important=true;
 let round=0,bug=0,frozen='',phase='idle',miss=null;
+for(const [family,values] of Object.entries(scales)){
+  for(const [key,n] of Object.entries(values)){
+    lab.style.setProperty('--size-'+n,n+'px');
+    lab.style.setProperty('--'+family+'-'+key,'var(--size-'+n+')');
+  }
+}
+function mapSize(select){
+  const part=select.dataset.map,{family}=properties[part],key=presets[brand][part];
+  lab.style.setProperty('--'+part,'var(--'+family+'-'+key+')');
+  select.value=key;
+  $('#ref-'+part).textContent=family+'/'+key;
+  $('#val-'+part).textContent=scales[family][key]+' px';
+}
+maps.forEach(select=>{
+  const part=select.dataset.map,{family,keys}=properties[part];
+  for(const key of keys)select.add(new Option(family+'/'+key+'  ·  '+scales[family][key]+' px',key));
+  select.addEventListener('change',()=>{
+    presets[brand][part]=select.value;
+    mapSize(select);markChanged();inspect(part);
+    requestAnimationFrame(measure);
+  });
+});
+// The selection frame shows the exact property while inspecting an alias.
+function inspect(part=''){
+  const token=$('#kit-token');
+  lab.dataset.inspect=part;
+  $('#kit-caption').hidden=!!part;
+  token.hidden=!part;
+  token.textContent=part==='color'?'button/color/primary-filled-fill-default':part.replace('-','/');
+}
+all('[data-part]').forEach(row=>{
+  row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')inspect(row.dataset.part)});
+  row.addEventListener('pointerleave',()=>{if(!row.contains(document.activeElement))inspect()});
+  row.addEventListener('focusin',()=>inspect(row.dataset.part));
+  row.addEventListener('focusout',()=>inspect());
+});
 function ink(rgb){
   const [r,g,b]=rgb.slice(1).match(/../g).map(n=>parseInt(n,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
   return .2126*r+.7152*g+.0722*b>.185?'#08090b':'#fff';
@@ -26,19 +86,42 @@ function measure(){
 function markChanged(){
   $('.apply-initial').hidden=false;$('.apply-done').hidden=true;
 }
-function setTheme(i,custom){
-  theme=i;
-  fill=(custom||fills[i]).toUpperCase();
-  choices.forEach((el,k)=>pressed(el,!custom&&i===k));
+function describeBrand(){
+  const name=brands.find(b=>b.dataset.brand===brand).textContent.trim();
+  $('#kit-brand-name').textContent=name+' / '+(presets[brand].mode==='dark'?word('暗色','Dark'):word('亮色','Light'));
+}
+function setBrand(id,mode=presets[id].mode){
+  brand=id;
+  const profile=presets[id];
+  profile.mode=mode;
+  fill=profile[mode];
+  brands.forEach(el=>{
+    const item=presets[el.dataset.brand];
+    el.style.setProperty('--chip',item[item.mode]);
+    pressed(el,el.dataset.brand===brand);
+  });
+  modes.forEach(el=>pressed(el,el.dataset.mode===mode));
+  maps.forEach(mapSize);
   lab.style.setProperty('--accent',fill);
   lab.style.setProperty('--on-accent',ink(fill));
-  lab.dataset.tone=i===1||i===2?'light':'dark';
-  if(!custom)color.value=fill;
+  lab.dataset.tone=mode;
+  if(color.value.toUpperCase()!==fill)color.value=fill;
   hex.textContent=fill;
+  describeBrand();
   if(tab===2&&phase!=='fixed'){
     phase=fill===frozen?'idle':'pick';miss=null;
   }
   markChanged();render();
+}
+function cycleTheme(){
+  const keys=Object.keys(presets),start=keys.indexOf(brand);
+  for(let i=1;i<=keys.length*2;i++){
+    const id=keys[(start+i)%keys.length],p=presets[id];
+    const mode=i<=keys.length?p.mode:(p.mode==='light'?'dark':'light');
+    if(p[mode]!==frozen&&p[mode]!==fill){setBrand(id,mode);return}
+  }
+  // All six colors may have been edited to match one another.
+  feedback.textContent=word('请先重置，或在品牌切换中设置不同的主色。','Reset or choose distinct fills in Brands.');
 }
 function startChallenge(){
   // A real literal value remains unchanged as the theme is switched.
@@ -108,6 +191,7 @@ function render(){
 }
 function changeTab(to){
   if(to===tab)return;
+  inspect();
   tab=to;
   lab.dataset.tab=String(tab);
   tabs.forEach((b,k)=>{b.tabIndex=tab===k?0:-1;b.setAttribute('aria-selected',String(tab===k))});
@@ -125,8 +209,12 @@ tabs.forEach((b,k)=>{
     e.preventDefault();tabs[target].focus();changeTab(target);
   });
 });
-choices.forEach((b,i)=>b.addEventListener('click',()=>setTheme(i)));
-color.addEventListener('input',()=>setTheme(theme,color.value));
+brands.forEach(b=>b.addEventListener('click',()=>{inspect();setBrand(b.dataset.brand)}));
+modes.forEach(b=>b.addEventListener('click',()=>{inspect();setBrand(brand,b.dataset.mode)}));
+color.addEventListener('input',()=>{
+  presets[brand][presets[brand].mode]=color.value.toUpperCase();
+  setBrand(brand);
+});
 frames.forEach((b,k)=>b.addEventListener('click',()=>{icon=k;markChanged();render()}));
 art.addEventListener('click',()=>{icon=(icon+1)%frames.length;markChanged();render()});
 slots.forEach(b=>b.addEventListener('click',()=>{body=b.dataset.slot;markChanged();render()}));
@@ -141,7 +229,7 @@ widgets.forEach((el,k)=>el.addEventListener('click',()=>{
         if(!quiet())el.animate?.([{translate:'0'},{translate:'-5px'},{translate:'4px'},{translate:'0'}],210);
       }
     }else if(phase==='idle'){
-      setTheme((theme+1)%choices.length);return;
+      cycleTheme();return;
     }else if(phase==='found'||phase==='fixed'){fix.focus({preventScroll:true});return}
     render();return;
   }
@@ -154,20 +242,17 @@ fix.addEventListener('click',()=>{
     phase='fixed';miss=null;render();
     if(!quiet())widgets[bug].animate?.([{scale:1},{scale:1.045},{scale:1}],370);
   }else if(phase==='fixed'){round++;startChallenge();render()}
-  else{
-    let next=(theme+1)%choices.length;
-    if(fills[next]===frozen)next=(next+1)%choices.length;
-    setTheme(next);
-  }
+  else cycleTheme();
 });
 $('#kit-reset').addEventListener('click',()=>{
   if(tab===3){window.dispatchEvent(new Event('kitreset'));return}
   icon=0;body='options';enabled=important=bounds=true;round=0;
   all('[data-item]').forEach((b,k)=>checked(b,k!==1));
-  setTheme(0);if(tab===2){startChallenge();render()}
+  presets=examples();inspect();setBrand('momo');
+  if(tab===2){startChallenge();render()}
 });
-document.querySelector('#language').addEventListener('click',()=>{if(tab===2)render()});
+document.querySelector('#language').addEventListener('click',()=>{describeBrand();if(tab===2)render()});
 if('ResizeObserver' in window)new ResizeObserver(measure).observe($('.kit-card'));
 else window.addEventListener('resize',measure);
-setTheme(0);
+setBrand('momo');
 })();
