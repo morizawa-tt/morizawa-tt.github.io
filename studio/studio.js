@@ -74,18 +74,24 @@ function cursor(e,kind,el){
   const spin=kind==='sculpture';
   if(list && peek.dataset.preview!==el.dataset.key){
     const copy=$('.art',el).cloneNode(true);
-    $('img',copy).loading='eager';
     peek.replaceChildren(copy);peek.dataset.preview=el.dataset.key;
   }
   peek.classList.toggle('live',list);
   point.classList.toggle('spinHint',spin);
   point.textContent=spin?word('拖动旋转','SPIN'):word('打开','OPEN');
-  point.style.left=(e.clientX+(spin?65:0))+'px';point.style.top=(e.clientY+(spin?25:0))+'px';
-  point.classList.add('live');
+  point.classList.toggle('previewBadge',list);
+  let x=e.clientX+(spin?65:0),y=e.clientY+(spin?25:0);
   if(list){
-    peek.style.left=Math.min(innerWidth*.8,Math.max(innerWidth*.2,e.clientX))+'px';
-    peek.style.top=Math.min(innerHeight*.77,Math.max(innerHeight*.23,e.clientY))+'px';
+    // Keep the Open label off the image and inside the viewport.
+    const w=peek.offsetWidth,h=peek.offsetHeight;
+    const sx=w*.54+9,sy=h*.57+9;
+    const cx=Math.max(sx,Math.min(innerWidth-sx,e.clientX));
+    const cy=innerHeight>sy*2?Math.max(sy,Math.min(innerHeight-sy,e.clientY)):innerHeight/2;
+    peek.style.left=cx+'px';peek.style.top=cy+'px';
+    x=cx+w*.39;y=Math.min(innerHeight-39,cy+h*.277);
   }
+  point.style.left=x+'px';point.style.top=y+'px';
+  point.classList.add('live');
 }
 for(const el of all('.sculpture,.project,.portrait')){
   const kind=el.classList[0];

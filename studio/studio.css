@@ -115,6 +115,7 @@ body.quiet *{animation-play-state:paused!important}.quiet .sculpture,.quiet .cov
 .gallery[data-mode=index] .project:hover b{rotate:90deg}
 #point,#peek{pointer-events:none;position:fixed;top:0;left:0;z-index:12;opacity:0;transition:opacity .18s,scale .4s var(--ease);scale:.72;translate:-50% -50%}
 #point{z-index:13;display:grid;place-items:center;background:var(--lime);color:#121313;border-radius:50%;width:82px;aspect-ratio:1;font:500 14px var(--mono)}
+#point.previewBadge{width:clamp(48px,4.7vw,70px);font-size:13px;box-shadow:0 5px 22px #0a021339}
 #point.spinHint{width:auto;aspect-ratio:auto;padding:10px 16px;border-radius:3em}
 #peek{width:clamp(260px,29vw,580px);filter:drop-shadow(0 20px 22px #0005);rotate:-6deg}
 #peek.live,#point.live{opacity:1;scale:1}
