@@ -3,6 +3,7 @@
 'use strict';
 const box=document.querySelector('#box'),toggle=document.querySelector('.align');
 if(!box)return;
+const gapInput=document.querySelector('#kit-gap'),gapOut=document.querySelector('#kit-space');
 const shapes=[...box.querySelectorAll('.toy')].map((el,i)=>({el,i,x:0,y:0,vx:0,vy:0,rot:0,omega:0,held:false}));
 const low=()=>document.body.classList.contains('quiet');
 const clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
@@ -11,11 +12,19 @@ const PI=Math.PI;
 const distAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function arrange(){
   const rows=W<=760?[[0,2,4],[1,5,7],[3,6,8,9]]:[[0,1,2,3,4],[5,6,7,8,9]];
+  const wSum=row=>row.reduce((s,i)=>s+shapes[i].w,0);
+  const maxGap=Math.max(0,Math.floor(Math.min(48,...rows.map(row=>(W-wSum(row)-12)/(row.length-1)))));
+  gapInput.max=String(maxGap);
+  const gap=Math.min(maxGap,Number(gapInput.value));
+  gapOut.textContent=gap+' px';
+  gapInput.setAttribute('aria-valuetext',gap+' px');
+  const blockHeight=Math.max(...shapes.map(s=>s.h));
+  const rowStep=Math.min(blockHeight+gap,(H-blockHeight-16)/(rows.length-1));
   rows.forEach((row,j)=>{
-    const width=row.reduce((s,i)=>s+shapes[i].w,0),gap=(W-width)/(row.length+1);
-    let x=gap;
+    const width=wSum(row);
+    let x=(W-width-gap*(row.length-1))/2;
     for(const i of row){
-      const b=shapes[i];b.tx=x+b.w/2;b.ty=H*(j+1)/(rows.length+1);
+      const b=shapes[i];b.tx=x+b.w/2;b.ty=H/2+rowStep*(j-(rows.length-1)/2);
       x+=b.w+gap;
     }
   });
@@ -181,6 +190,15 @@ for(const b of shapes){
   b.el.addEventListener('click',e=>{if(!e.detail)toss(b)});
 }
 toggle.addEventListener('click',()=>setMode(!mode));
+gapInput.addEventListener('input',()=>{
+  if(!W)return;
+  arrange();setMode(true,false);
+});
+addEventListener('kitlayout',()=>{resize();start()});
+addEventListener('kitreset',()=>{
+  if(!W)return;
+  gapInput.value=String(Math.min(20,Number(gapInput.max)));arrange();flush();setMode(low());
+});
 if('ResizeObserver' in window)new ResizeObserver(resize).observe(box);
 else addEventListener('resize',resize);
 if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
