@@ -73,7 +73,9 @@ function cursor(e,kind,el){
   const list=kind==='project'&&gallery.dataset.mode==='index';
   const spin=kind==='sculpture';
   if(list && peek.dataset.preview!==el.dataset.key){
-    peek.replaceChildren($('.art',el).cloneNode(true));peek.dataset.preview=el.dataset.key;
+    const copy=$('.art',el).cloneNode(true);
+    $('img',copy).loading='eager';
+    peek.replaceChildren(copy);peek.dataset.preview=el.dataset.key;
   }
   peek.classList.toggle('live',list);
   point.classList.toggle('spinHint',spin);
@@ -97,6 +99,22 @@ for(const el of all('.sculpture,.project,.portrait')){
   el.addEventListener('pointerleave',()=>{hide();['--px','--py','--pr'].forEach(k=>el.style.removeProperty(k))});
 }
 addEventListener('scroll',hide,{passive:true});addEventListener('blur',hide);
+// On touchscreens play a single response when a cover enters the viewport.
+if('IntersectionObserver' in window){
+  const touch=matchMedia('(hover:none), (pointer:coarse)');
+  const tiles=all('.gallery .project');
+  const watcher=new IntersectionObserver(entries=>{
+    for(const {target,intersectionRatio} of entries){
+      const play=touch.matches&&!reduced()&&intersectionRatio>=.48;
+      target.classList.toggle('previewing',play);
+    }
+  },{threshold:[0,.48]});
+  tiles.forEach(tile=>watcher.observe(tile));
+  window.addEventListener('motionchange',()=>{
+    for(const tile of tiles){tile.classList.remove('previewing');watcher.unobserve(tile);watcher.observe(tile)}
+  });
+}
+
 const originalTitle=document.title;
 let activeId='',origin=null,zoomImages=[],which=0;
 function showZoom(n){
