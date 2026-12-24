@@ -1,0 +1,59 @@
+body.cv{font-size:16px;line-height:1.62}
+.cvbar{height:100px;padding-inline:var(--edge);display:flex;justify-content:space-between;align-items:center}
+.cvbar nav{display:flex;align-items:center;gap:clamp(20px,3vw,56px)}
+.cvbar nav a:hover{color:var(--lime)}
+.cvbar #language{min-width:36px;min-height:44px}
+.cv main{max-width:920px;padding:16px 32px 76px;margin:auto;color:#17161d;--ink:#5626d2}
+.cv article{background:linear-gradient(166deg,#f0ebff 0,#fbfafc 28%,#fbfafc 100%);color-scheme:light;border-radius:15px;padding:48px 60px 50px;margin-bottom:30px}
+.cv article :focus-visible{outline-color:var(--ink)}
+.strip,.current,.outcomes,.openlinks{display:flex;align-items:baseline;justify-content:space-between}
+.strip,.cv time{font:500 .85em/1.4 var(--mono);color:#5f5e68}
+.strip{border-bottom:1px solid #cec9db;letter-spacing:.07em;padding-bottom:14px}
+.strip a:hover,.cv .jump:hover{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.cv h1{font:italic 900 clamp(42px,6.3vw,76px)/1.04 var(--title);letter-spacing:-.06em;margin:.58em 0 .12em}
+.cv h2{letter-spacing:-.04em;font-size:1.7em;line-height:1.3}
+.cv .summary{font-size:1.08em;line-height:1.7;margin-top:1.15em;text-wrap:pretty}
+.cv h3{font-size:1.28em;line-height:1.35;letter-spacing:-.035em}
+.cv .current{margin-top:2.1em;border-top:2px solid #1d1726;padding-top:1.52em}
+.cv .current h3{font-size:1.6em}
+.cv .role{font-size:.95em;color:var(--ink);margin:.29em 0 1.5em;font-weight:600}
+.cv .duty,.cv .past,.cv .more{display:grid;gap:2em}
+.cv .duty{grid-template-columns:9em 1fr;margin-block:.83em}
+.cv h4{font-size:1em}
+.cv p{color:#36343e}
+.cv .personal{font-size:.88em;color:#615e6c;margin-top:1.6em}
+.cv aside{padding:1.3em 1.7em 1.5em;background:#eeebfc;border-radius:13px;margin-top:1.5em}
+.cv aside h4{font-size:.86em;margin-bottom:1em}
+.cv .outcomes p{font-size:.88em;line-height:1.35}
+.cv .outcomes b{font-size:2.1em;line-height:1.3;color:var(--ink);display:block;letter-spacing:-.04em;white-space:nowrap}
+.cv .jump{color:var(--ink);font-size:.9em;display:inline-block;font-weight:550;margin-top:.5em;line-height:1.55}
+.cv .openlinks{justify-content:start;gap:22px;margin-top:1em}
+.cv .previous{font-size:2.45em;margin:1em 0 .8em}
+.cv .past,.cv .more{padding-block:1.62em;border-top:1px solid #cec9db;grid-template-columns:minmax(0,32%) 1fr}
+.cv .past time{display:block;margin-top:.55em}
+.cv .more{grid-template-columns:2fr 1fr;border-color:#201e29;padding-bottom:0}
+.cv .more p{margin-top:.43em}
+@media screen and (max-width:800px){
+.cv article{padding:36px 28px}.cv main{padding:0 15px 48px}.cv .duty{gap:1em}.cvbar{height:84px}.cvbar .action{font-size:.89rem;padding:.7em 1em}
+}
+@media screen and (max-width:620px){
+.cvbar{height:72px}.cvbar .brand{font-size:0}.cvbar .brand svg{width:35px}.cvbar nav{gap:2.9vw;font-size:14px}.cvbar #language{font-size:14px}.cvbar .action{font-size:13px;min-height:40px}
+.cv main{padding:0 9px 40px;font-size:15px}
+.cv article{padding:26px 5vw 32px;border-radius:10px;margin-bottom:14px}
+.cv .strip{font-size:.74em}.cv h1{font-size:11vw;margin-top:.8em}.cv h2{font-size:1.34em}.cv .previous{font-size:1.8em}
+.cv .current,.cv .outcomes{display:block}.cv .current h3{font-size:1.32em}.cv .role{margin-top:.7em}.cv .duty,.cv .past,.cv .more{grid-template-columns:1fr;gap:.48em}.cv .duty{margin-block:1.4em}.cv .more{gap:1.28em}
+.cv .outcomes p{display:flex;justify-content:space-between;align-items:center;margin-top:.8em;gap:8px;text-align:right}.cv .outcomes b{font-size:1.45em}.cv aside{padding:1.2em}.cv .past time{margin:.4em 0}
+}
+@page{size:A4;margin:0}
+@media print{
+:root{scrollbar-gutter:auto;color-scheme:light}
+body.cv{background:white;font-size:10.5pt;line-height:1.48}
+.cv main{max-width:none;padding:0;margin:0}
+.cv article{padding:14mm 16mm 10mm;background:white;border-radius:0;margin:0}
+.cv article+article{break-before:page}
+.cvbar,.cv .jump,.cv .openlinks{display:none}
+.cv h1{font-size:42pt;margin-top:7mm}.cv h2{font-size:17pt}.cv .summary{line-height:1.48;margin-top:3mm;font-size:11pt}
+.cv .current{margin-top:6mm;padding-top:5mm}.cv .role{margin-bottom:4mm}.cv .duty{margin-block:3.5mm}
+.cv .personal{margin-top:4mm}.cv aside{margin-top:5mm;border:1px solid #cfc9df;padding:4mm 6mm}.cv aside h4{margin-bottom:3mm}
+.cv .previous{font-size:24pt;margin:8mm 0 6mm}.cv .past,.cv .more{padding-block:5.6mm;gap:6mm}.cv .past h3{font-size:12pt}
+}
