@@ -168,8 +168,8 @@ body.quiet *{animation-play-state:paused!important}.quiet .sculpture,.quiet .cov
 }
 .model,.sculpt,.response,.sculpt img{position:absolute;inset:0;width:100%;height:100%}
 .sculpt{filter:drop-shadow(0 2.3cqw 1.9cqw #05050791);transform-origin:50% 50%}
-.sculpt img{object-fit:contain}
-.sculpt img,.kit-art img,.slot-icons img{filter:url(#studio-silver)}
+.sculpt img{object-fit:contain;filter:url(#work-chrome)}
+.kit-art img,.slot-icons img{filter:url(#studio-silver)}
 .response{overflow:visible;color:var(--lime)}
 .response .hit,.response .flare,.response .click-rays,.response .battery,.response .battery-base,.response .signal,.response .desktop-lines,.response .phone-lines,.response .tickmark{opacity:0}
 .response .flare,.response .click-rays,.response .hit{transform-box:fill-box;transform-origin:center}

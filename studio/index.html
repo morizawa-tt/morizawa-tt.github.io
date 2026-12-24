@@ -7,7 +7,7 @@
 <meta name="description" content="Momo Li，设计系统与产品设计师。多品牌设计系统、Figma 插件、数字产品与可视化作品。">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/expanded.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="studio.css?v=ds1">
+<link rel="stylesheet" href="studio.css?v=chrome1">
 <link rel="stylesheet" href="kit.css?v=brand3">
 <script src="studio.js?v=works3" defer></script>
 <script src="thread.js" defer></script>
@@ -21,7 +21,26 @@
 <feColorMatrix in="SourceGraphic" type="matrix" values="0.47 0.43 0.10 0 0  0.18 0.66 0.16 0 0  0.03 0.48 0.49 0 0  0 0 0 1 0" result="alloy"/>
 <feComposite in="alloy" in2="violet" operator="in" result="tint"/>
 <feComposite in="tint" in2="SourceGraphic" operator="over"/>
-</filter></defs></svg>
+</filter>
+<filter id="work-chrome" color-interpolation-filters="sRGB" x="-1%" y="-1%" width="102%" height="102%">
+  <!-- Lift cool silver midtones while retaining dark grooves and white highlights. -->
+  <feComponentTransfer in="SourceGraphic" result="chrome">
+    <feFuncR type="table" tableValues="0 0.035 0.098 0.184 0.302 0.424 0.529 0.627 0.718 0.788 0.847 0.89 0.922 0.949 0.969 0.988 1"/>
+    <feFuncG type="table" tableValues="0 0.039 0.102 0.188 0.306 0.427 0.533 0.631 0.725 0.796 0.855 0.898 0.929 0.953 0.973 0.988 1"/>
+    <feFuncB type="table" tableValues="0 0.043 0.106 0.2 0.325 0.447 0.553 0.651 0.741 0.816 0.875 0.918 0.945 0.965 0.98 0.996 1"/>
+  </feComponentTransfer>
+  <feColorMatrix in="SourceGraphic" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 5 -5 0 -.18" result="lime"/>
+  <feComposite in="lime" in2="chrome" operator="atop" result="metal"/>
+  <!-- Use the blue excess as a soft mask for the cover's violet reflections. -->
+  <feColorMatrix in="SourceGraphic" values=".30 .27 .54 0 0  .30 .27 .54 0 0  .30 .27 .54 0 0  0 -5.5 5.5 0 -.23" result="glass"/>
+  <feComponentTransfer in="glass" result="violet-glass">
+    <feFuncR type="table" tableValues="0.012 0.043 0.102 0.161 0.251 0.329 0.416 0.49 0.545 0.6 0.647 0.714 0.773 0.831 0.882 0.937 1"/>
+    <feFuncG type="table" tableValues="0.012 0.027 0.063 0.098 0.149 0.18 0.259 0.325 0.396 0.447 0.506 0.569 0.643 0.733 0.816 0.918 1"/>
+    <feFuncB type="table" tableValues="0.035 0.106 0.216 0.369 0.557 0.706 0.835 0.922 0.976 1 1 1 1 1 1 1 1"/>
+  </feComponentTransfer>
+  <feComposite in="violet-glass" in2="metal" operator="atop"/>
+</filter>
+</defs></svg>
 <a class="skip" href="#work"><span data-en="Skip to work" data-zh="跳到作品">跳到作品</span></a>
 <header class="nav"><div class="bound"><a href="#top" aria-label="Momo Li" class="brand"><svg aria-hidden="true" class="monogram" viewBox="0 0 58 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill="#c6ff43" d="M1 37 13 3h12l3.8 16.5L43 3h14L45 37H33l6.2-17.4L25 35.2l-4.5-15.6L14 37Z"/></svg>Momo Li</a><div class="time mono"><i></i>BEIJING <time id="clock">UTC+8</time></div>
 <nav aria-label="Main"><a href="#work"><span data-en="Work" data-zh="作品">作品</span><sup>6</sup></a><a href="#play"><span data-en="Play" data-zh="游乐场">游乐场</span></a><a href="#about"><span data-en="About" data-zh="关于">关于</span></a></nav>
