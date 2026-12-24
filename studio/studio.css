@@ -252,15 +252,14 @@ body.quiet *{animation-play-state:paused!important}.quiet .sculpture,.quiet .cov
 .toy-face svg{width:90%}
 /* Profile */
 .about{display:grid;grid-template-columns:.94fr 1fr;align-items:center;gap:8vw;padding-block:clamp(110px,12vw,275px)}
-.portrait{position:relative;isolation:isolate;aspect-ratio:1;min-width:0;background:var(--bg)}
-.portrait video,.portrait img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:lighten;pointer-events:none}
-#portrait-control{position:absolute;right:2%;bottom:2%;display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff45;border-radius:50%;color:#c1becb;transition:opacity .22s,color .22s,border-color .22s}
-#portrait-control svg{width:40%;fill:currentColor}
-#portrait-control:is(:hover,:focus-visible){color:var(--lime);border-color:#c6ff4380}
-#portrait-control.playing svg:first-child,#portrait-control:not(.playing) svg+svg{display:none}
-@media(hover:hover) and (pointer:fine){
- .portrait:not(:hover) #portrait-control.playing:not(:focus-visible){opacity:0}
-}
+.portrait{position:relative;isolation:isolate;aspect-ratio:1;min-width:0;overflow:hidden;background:var(--bg);mask-image:radial-gradient(ellipse,black 56%,transparent 75%)}
+.portrait video,.portrait img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transition:transform .8s var(--ease)}
+.portrait .echo{mix-blend-mode:screen;transform:translateX(calc(var(--offset) - var(--pr,0)*6%))}
+.portrait .left{--offset:-12%;opacity:.22;filter:hue-rotate(65deg)}
+.portrait .right{--offset:12%;opacity:.25;filter:hue-rotate(-20deg)}
+.portrait :is(video,img:not(.echo)){mix-blend-mode:lighten;transform:translateX(calc(4% * var(--pr,0)))}
+.portrait video::-webkit-media-controls-start-playback-button{display:none!important}
+.quiet .portrait{--pr:0!important}
 .bio .display{font-size:clamp(55px,6.35vw,150px);margin-bottom:.5em}
 .bio p{color:#dfdde4;font-size:clamp(18px,1.4vw,30px);line-height:1.72;text-wrap:pretty}
 .bio p+p{margin-top:.8em;color:var(--muted)}

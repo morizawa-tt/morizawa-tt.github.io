@@ -98,15 +98,19 @@ function cursor(e,kind,el){
   point.style.left=x+'px';point.style.top=y+'px';
   point.classList.add('live');
 }
-for(const el of all('.sculpture,.project')){
+for(const el of all('.sculpture,.project,.portrait')){
   const kind=el.classList[0];
   el.addEventListener('pointermove',e=>{
     const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*2-1,y=(e.clientY-b.top)/b.height*2-1;
+    if(kind==='portrait'){
+      if(fine.matches&&e.pointerType!=='touch'&&!reduced())el.style.setProperty('--pr',x.toFixed(3));
+      return;
+    }
     if(kind==='project'&&fine.matches&&!reduced()){el.style.setProperty('--px',x.toFixed(3));el.style.setProperty('--py',y.toFixed(3))}
     cursor(e,kind,el);
   });
   el.addEventListener('pointerdown',hide);
-  el.addEventListener('pointerleave',()=>{hide();['--px','--py'].forEach(k=>el.style.removeProperty(k))});
+  el.addEventListener('pointerleave',()=>{hide();['--px','--py','--pr'].forEach(k=>el.style.removeProperty(k))});
 }
 addEventListener('scroll',hide,{passive:true});addEventListener('blur',hide);
 // On touchscreens play a single response when a cover enters the viewport.
@@ -125,39 +129,33 @@ if('IntersectionObserver' in window){
   });
 }
 
-// Keep the portrait still until it is visible. A local pause survives scrolling.
+// The two echoes are stills. Only the centre layer decodes video.
 function initPortrait(){
-  const film=$('#portrait-film'),control=$('#portrait-control');
-  if(!film||!control)return;
+  const film=$('#portrait-film');
+  if(!film)return;
   const observe='IntersectionObserver' in window;
-  let visible=!observe,enabled=!reduced(),failed=false;
-  function status(){
-    const playing=!film.paused;
-    control.classList.toggle('playing',playing);
-    control.setAttribute('aria-label',playing?'暂停人像动画 / Pause portrait animation':'播放人像动画 / Play portrait animation');
-  }
+  let visible=!observe,failed=false;
   function fallback(){
     if(failed)return;
     failed=true;
     const still=new Image();
-    still.alt='';still.src=film.poster;
-    film.replaceWith(still);control.hidden=true;
+    still.alt='';still.draggable=false;still.src=film.poster;
+    film.replaceWith(still);
   }
   function sync(){
     if(failed)return;
-    if(!visible||!enabled||document.hidden||body.classList.contains('locked')){
+    if(!visible||reduced()||document.hidden||body.classList.contains('locked')){
       film.pause();return;
     }
-    // A browser may require a tap, e.g. iOS Low Power Mode.
-    if(film.paused)film.play().catch(status);
+    if(film.paused)film.play().catch(error=>{
+      // Keep the poster in low-power mode and retry on a user gesture.
+      if(error.name==='NotAllowedError')document.addEventListener('click',sync,{once:true});
+      else if(error.name!=='AbortError')fallback();
+    });
   }
   if(film.error||!film.canPlayType('video/mp4')){fallback();return}
   film.muted=true;
   film.addEventListener('error',fallback);
-  film.addEventListener('playing',status);
-  film.addEventListener('pause',status);
-  control.hidden=false;
-  control.addEventListener('click',()=>{enabled=film.paused;sync()});
   if(observe){
     new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;sync();
@@ -165,7 +163,7 @@ function initPortrait(){
   }
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('pageshow',sync);
-  window.addEventListener('motionchange',()=>{enabled=!reduced();sync()});
+  window.addEventListener('motionchange',sync);
   window.addEventListener('overlaychange',sync);
   sync();
 }

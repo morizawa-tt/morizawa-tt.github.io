@@ -157,8 +157,7 @@ function render(){
   $('#kit-qa').hidden=!quiz;
   lab.dataset.outline=String(swap&&bounds);
   art.disabled=!swap;
-  const iconName=frames[icon].dataset.icon;
-  const url='assets/work-'+iconName+'.webp';
+  const url=frames[icon].querySelector('img').getAttribute('src');
   if($('.kit-art img').getAttribute('src')!==url){
     $('.kit-art img').setAttribute('src',url);
     if(!quiet())art.animate?.([{transform:'scale(.78) rotate(-12deg)'},{transform:'scale(1) rotate(0)'}],{duration:390,easing:'cubic-bezier(.17,.86,.28,1.26)'});
