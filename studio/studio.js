@@ -5,17 +5,35 @@ const on=(s,f,el=document)=>$(s,el)?.addEventListener('click',f);
 const read=(key)=>{try{return localStorage.getItem('momo-studio:'+key)}catch{return null}};
 const save=(key,v)=>{try{localStorage.setItem('momo-studio:'+key,v)}catch{}};
 const langButton=$('#language');
-let lang=read('lang')==='en'?'en':'zh';
+let lang=read('lang')==='zh'?'zh':'en';
 const word=(a,b)=>lang==='en'?b:a;
-const translate=(root=document)=>all('[data-en]',root).forEach(el=>el.textContent=el.dataset[lang]);
+function translate(root=document){
+  for(const el of all('[data-en]',root)){
+    if(el.textContent!==el.dataset[lang])el.textContent=el.dataset[lang];
+  }
+  for(const el of all('[data-label-en]',root)){
+    const label=word(el.dataset.labelZh,el.dataset.labelEn);
+    el.setAttribute('aria-label',label);
+    if(el.hasAttribute('title'))el.title=label;
+  }
+  for(const step of all('.scan-step',root))$('img',step).alt=$('strong',step).textContent;
+}
 function language(){
   document.documentElement.lang=lang==='en'?'en':'zh-CN';
   translate();
+  langButton.lang=word('en','zh-CN');
   langButton.textContent=word('EN','中');
   langButton.setAttribute('aria-label',word('English','切换为中文'));
+  document.dispatchEvent(new Event('studiolanguagechange'));
 }
 on('#language',()=>{lang=word('en','zh');save('lang',lang);language()});
 language();
+// The résumé and portfolio share the preference even after a back/forward restore.
+addEventListener('pageshow',e=>{
+  if(!e.persisted)return;
+  const saved=read('lang');
+  if((saved==='zh'||saved==='en')&&lang!==saved){lang=saved;language()}
+});
 on('#print',()=>window.print());
 if(!$('.cover'))return;
 const body=document.body,nav=$('.nav'),mobile=$('#mobileNav'),burger=$('#mobileMenu'),detail=$('#detail'),zoom=$('#zoom'),content=$('#case');

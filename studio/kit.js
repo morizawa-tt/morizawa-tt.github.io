@@ -250,7 +250,7 @@ $('#kit-reset').addEventListener('click',()=>{
   presets=examples();inspect();setBrand('momo');
   if(tab===2){startChallenge();render()}
 });
-document.querySelector('#language').addEventListener('click',()=>{describeBrand();if(tab===2)render()});
+document.addEventListener('studiolanguagechange',()=>{describeBrand();if(tab===2)render()});
 if('ResizeObserver' in window)new ResizeObserver(measure).observe($('.kit-card'));
 else window.addEventListener('resize',measure);
 setBrand('momo');
