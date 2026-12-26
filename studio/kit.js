@@ -121,7 +121,7 @@ function cycleTheme(){
     if(p[mode]!==frozen&&p[mode]!==fill){setBrand(id,mode);return}
   }
   // All six colors may have been edited to match one another.
-  feedback.textContent=word('请先重置，或在品牌切换中设置不同的主色。','Reset or choose distinct fills in Brands.');
+  feedback.textContent=word('几个品牌的主色相同。点重置，或先改一个品牌的主色。','The colors match. Reset or change one brand’s fill first.');
 }
 function startChallenge(){
   // A real literal value remains unchanged as the theme is switched.
@@ -131,18 +131,18 @@ function status(){
   const title=['Switch','Checkbox','Button'][bug];
   let text='',label='';
   if(phase==='idle'){
-    text=word('第一步，换一个主题，让固定色露出来。','Switch themes to expose the fixed color.');
+    text=word('先记住这几个控件的颜色。','Take a look at the colors before you switch.');
     label=word('换一个主题','Switch theme');
   }else if(phase==='pick'){
-    text=miss===null?word('哪一个还停在原来的颜色？点它试试。','Select the component still showing the original color.'):word('这个组件跟着变了。再看看另外两个。','That component followed the change. Try another.');
+    text=miss===null?word('点一下颜色没变的控件。','Which one kept its color?'):word('这个变色了，再看看另外两个。','That one changed. Try another.');
     label=word('再换个主题','Switch again');
   }else if(phase==='found'){
-    text=word('找到了！'+title+' 固定使用 '+frozen+'，没有引用主填充。',title+' is fixed to '+frozen+' instead of the shared fill.');
+    text=word(''+title+' 固定使用 '+frozen+'，没有引用主填充。',title+' is fixed to '+frozen+' instead of the shared fill.');
     label=word('重新绑定并复检','Rebind and check');
   }else{
     const passed=widgets.filter(el=>!el.style.getPropertyValue('--link-fill')&&
       getComputedStyle(el).getPropertyValue('--component-fill').trim().toUpperCase()===fill).length;
-    text=passed+' / '+widgets.length+word(' 通过。换个主题再验证一次。',' passed. Switch themes to verify the result.');
+    text=passed+' / '+widgets.length+word(' 个控件都绑好了。再换个主题看看。',' controls now share the fill. Switch themes to check.');
     label=word('再来一轮','Play again');
   }
   if(text!==feedback.textContent)feedback.textContent=text;
