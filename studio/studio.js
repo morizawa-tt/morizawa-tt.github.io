@@ -147,36 +147,61 @@ if('IntersectionObserver' in window){
 }
 
 // The two echoes are stills. Only the centre layer decodes video.
+// Cross-fade a decoded still into the first moving frame. Low power mode
+// and reduced motion keep the same composition without a blank video.
 function initPortrait(){
   const film=$('#portrait-film');
   if(!film)return;
+  const host=film.parentElement,still=new Image();
+  still.className='poster';still.alt='';still.draggable=false;still.src=film.poster;
+  film.before(still);
   const observe='IntersectionObserver' in window;
-  let visible=!observe,failed=false;
-  function fallback(){
-    if(failed)return;
-    failed=true;
-    const still=new Image();
-    still.alt='';still.draggable=false;still.src=film.poster;
-    film.replaceWith(still);
+  let visible=!observe,failed=false,ready=still.complete,shown=false,retry=false;
+  if(observe&&!reduced()&&!system.matches)host.classList.add('waiting');
+  function show(){
+    if(shown||!visible||!ready)return;
+    shown=true;
+    host.classList.add('arrived');
+    host.classList.remove('waiting');
+    all('.echo',host).forEach((echo,i)=>animate(echo,[
+      {translate:(i?-8:8)+'% 0',opacity:0},
+      {translate:(i?2:-2)+'% 0',opacity:.28,offset:.7},
+      {translate:'0 0',opacity:i ? .25 : .22}
+    ],560,40));
   }
   function sync(){
+    show();
     if(failed)return;
     if(!visible||reduced()||document.hidden||body.classList.contains('locked')){
       film.pause();return;
     }
     if(film.paused)film.play().catch(error=>{
-      // Keep the poster in low-power mode and retry on a user gesture.
-      if(error.name==='NotAllowedError')document.addEventListener('click',sync,{once:true});
-      else if(error.name!=='AbortError')fallback();
+      if(error.name==='NotAllowedError'){
+        if(!retry){
+          retry=true;
+          document.addEventListener('click',()=>{retry=false;sync()},{once:true});
+        }
+      }else if(error.name!=='AbortError')fallback();
     });
   }
-  if(film.error||!film.canPlayType('video/mp4')){fallback();return}
+  function fallback(){
+    if(failed)return;
+    failed=true;host.classList.remove('has-frame');film.remove();show();
+  }
+  const loaded=()=>{ready=true;show()};
+  still.addEventListener('load',loaded,{once:true});
+  still.addEventListener('error',loaded,{once:true});
   film.muted=true;
-  film.addEventListener('error',fallback);
+  film.addEventListener('playing',()=>{
+    if(failed)return;
+    loaded();host.classList.add('has-frame');
+  });
+  film.addEventListener('error',fallback,{once:true});
+  if(film.error||!film.canPlayType('video/mp4'))fallback();
   if(observe){
     new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;sync();
-    }).observe(film);
+    },{rootMargin:'0px 0px -3% 0px'}).observe(host);
   }
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('pageshow',sync);
@@ -184,8 +209,6 @@ function initPortrait(){
   window.addEventListener('overlaychange',sync);
   sync();
 }
-initPortrait();
-
 // Keep the lens aligned when labels, layout, or selection change.
 function lens(group,signal){
   group.setAttribute('data-glide','');
@@ -212,7 +235,7 @@ function lens(group,signal){
 }
 all('.knobs,.switchview,.kit-tabs').forEach(el=>lens(el));
 const moving=new Set();
-function animate(el,frames,duration=500,delay=0){
+function animate(el,frames,duration=350,delay=0){
   if(!el?.animate||reduced()||system.matches)return;
   const fx=el.animate(frames,{duration,delay,easing:'cubic-bezier(.18,.86,.2,1)',fill:'backwards'});
   moving.add(fx);
@@ -222,31 +245,36 @@ addEventListener('motionchange',()=>{
   if(reduced())for(const fx of moving)fx.cancel();
   req();
 });
-const lift=[{opacity:.15,translate:'0 20px'},{opacity:1,translate:'0 0'}];
+initPortrait();
+const lift=[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}];
 function reveal(items,root=null,signal){
   if(!('IntersectionObserver'in window))return;
   const watcher=new IntersectionObserver(entries=>{
     entries.forEach(({target,isIntersecting})=>{
       if(!isIntersecting)return;
       watcher.unobserve(target);
-      if(target.matches('.portrait')){
-        all('.echo',target).forEach((echo,i)=>animate(echo,[
-          {translate:(i?-12:12)+'% 0',opacity:0},
-          {translate:(i?4:-4)+'% 0',opacity:.32,offset:.62},
-          {translate:'0 0',opacity:i ? .25 : .22}
-        ],1150,90));
-      }else if(target.matches('.chapter')){
-        animate($('.note',target),lift,520);
-        animate($('.reel',target),[{opacity:.28,clipPath:'inset(9% 0 0 round 16px)'},{opacity:1,clipPath:'inset(0 round 0)'}],680,50);
+      target.removeAttribute('data-entering');
+      if(target.matches('.note')){
+        animate(target,lift,350);
+        const accent=$('.motif path:last-child',target);
+        animate(accent,[
+          {strokeDasharray:'1',strokeDashoffset:1,opacity:.25,scale:'.83'},
+          {strokeDasharray:'1',strokeDashoffset:0,opacity:1,scale:'1'}
+        ],450,85);
+      }else if(target.matches('.reel')){
+        animate(target,[{opacity:.12,clipPath:'inset(4% 0 0 round 14px)'},{opacity:1,clipPath:'inset(0 round 14px)'}],400,35);
       }else if(target.matches('.roles,.figures')){
-        [...target.children].forEach((row,i)=>animate(row,lift,520,i*63));
-      }else animate(target,lift,580);
+        [...target.children].forEach((row,i)=>animate(row,lift,325,i*45));
+      }else animate(target,lift,355);
     });
   },{root,rootMargin:'0px 0px -4% 0px'});
-  items.forEach(el=>watcher.observe(el));
+  items.forEach(el=>{
+    if(root&&!reduced()&&!system.matches)el.setAttribute('data-entering','');
+    watcher.observe(el);
+  });
   signal?.addEventListener('abort',()=>watcher.disconnect(),{once:true});
 }
-reveal(all('.folio .sectionhead,.gallery .project-name,.kit-tabs,.portrait,.roles,footer .contact,footer .email'));
+reveal(all('.folio .sectionhead,.gallery .project-name,.kit-tabs,.roles,footer .contact,footer .email'));
 const glass='.lens,.casebar,.knobs,.switchview,.nav .bound,.resume,.zoomfoot';
 let shineFrame=0,shining=null;
 function shine(e){
@@ -264,7 +292,7 @@ function shine(e){
 document.addEventListener('pointermove',e=>{if(fine.matches&&e.pointerType!=='touch')shine(e)},{passive:true});
 document.addEventListener('pointerdown',shine,{passive:true});
 $('#mobileMenu').addEventListener('click',()=>{
-  if(!mobile.hidden)all('a',mobile).forEach((a,i)=>animate(a,lift,490,i*54+60));
+  if(!mobile.hidden)all('a',mobile).forEach((a,i)=>animate(a,lift,295,i*32+30));
 });
 $('.kit-tabs').addEventListener('click',e=>{
   const tab=e.target.closest('[data-scene]');
@@ -281,7 +309,30 @@ function fit(isFull){
   $('#fit').textContent=isFull?word('适应屏幕','Fit screen'):word('查看原图','Actual size');
   stage.scrollTo(0,0);
 }
+// Make a quick return to the page below. A second navigation cancels
+// a pending close so it cannot dismiss a newly opened project.
+const exits=new WeakMap();
+function keepOpen(dialog){
+  exits.get(dialog)?.cancel();
+  exits.delete(dialog);
+}
+function dismiss(dialog,done){
+  if(!dialog.open||exits.has(dialog))return;
+  const end=()=>{exits.delete(dialog);dialog.close();done?.()};
+  if(reduced()||system.matches||!dialog.animate){end();return}
+  const fx=dialog.animate([{opacity:1},{opacity:0}],{duration:145,easing:'ease-out'});
+  exits.set(dialog,fx);
+  fx.onfinish=()=>{if(exits.get(dialog)===fx)end()};
+}
+const cloudPaths=["dashboards","library","admin","graphics"];
+function jumpToChapter(num,instant=false){
+  const section=$('#cloud-'+num,content);
+  if(!section)return;
+  $('h3',section).focus({preventScroll:true});
+  section.scrollIntoView({block:'start',behavior:instant||reduced()||system.matches?'instant':'smooth'});
+}
 function showZoom(n){
+  keepOpen(zoom);
   which=(n+zoomImages.length)%zoomImages.length;
   const source=zoomImages[which],big=$('#fullstage img');
   const title=source.getAttribute('aria-label').split(' · ').slice(1).join(' · ');
@@ -289,9 +340,10 @@ function showZoom(n){
   $('#caption').textContent=title;
   fit(false);
   if(!zoom.open)zoom.showModal();
-  animate(big,[{opacity:.5,scale:'.963'},{opacity:1,scale:1}],300);
+  animate(big,[{opacity:.5,scale:'.963'},{opacity:1,scale:1}],235);
 }
-on('[data-zoom-close]',()=>zoom.close());
+on('[data-zoom-close]',()=>dismiss(zoom));
+zoom.addEventListener('cancel',e=>{e.preventDefault();dismiss(zoom)});
 all('[data-zoom-shift]').forEach(btn=>btn.addEventListener('click',()=>showZoom(which+Number(btn.dataset.zoomShift))));
 const full=()=>fit(!$('#fullstage').classList.contains('full'));
 on('#fit',full);on('#fullstage img',full);
@@ -347,7 +399,7 @@ function initFeature(feature,signal){
     many('[data-opt]').forEach((item,n)=>item.addEventListener('click',()=>{
       press('[data-opt]',n);
       feature.dataset.choice=n;
-      if(activeId==='au'){
+      if(activeId==='vantage'){
         one('#swatch-val').textContent=['#06AED4','#2970FF','#84ADFF'][n];
         const corner=one('#corner span');
         corner.dataset.en=n?'Full':'Fixed';
@@ -400,7 +452,7 @@ function initFeature(feature,signal){
     one('[data-run]').addEventListener('click',()=>charge((state+1)%3));
     one('.keep').addEventListener('click',()=>charge(0));
   }
-  if(activeId==='visual'){
+  if(one('.fan')){
     const stack=one('.fan'),prints=many('.print');
     let front=0,touch=null,ignoreClick=false;
     const names=prints.map(btn=>[btn.dataset.labelEn,btn.dataset.labelZh]);
@@ -446,7 +498,7 @@ function initCase(){
   reader=new AbortController();
   const {signal}=reader;
   const feature=$('.feature',content);
-  $('#case-no').textContent=pad(all('.project').findIndex(el=>el.dataset.key===activeId)+1)+' / 06';
+  $('#case-no').textContent=pad(all('.project').findIndex(el=>el.dataset.key===activeId)+1)+' / '+pad(all('.project').length);
   $('#case-name').textContent=$('#caseTitle').textContent;
   const photos=new Map();
   for(const btn of all('[data-full]',content)){
@@ -458,35 +510,49 @@ function initCase(){
     if(btn)showZoom(zoomImages.indexOf(photos.get(btn.dataset.full)));
   },{signal});
   all('.reel',content).forEach(initReel);
-  initFeature(feature,signal);
+  all('.feature',content).forEach(el=>initFeature(el,signal));
+  all('[data-jump]',content).forEach(btn=>btn.addEventListener('click',()=>{
+    const n=Number(btn.dataset.jump);
+    history.replaceState(history.state,'','#project/cloud/'+cloudPaths[n-1]);
+    jumpToChapter(n);
+  }));
   $('.next',content).addEventListener('click',go);
-  animate($('.casetitle',content),lift,480);
-  animate($('.caseintro p',content),lift,500,55);
-  animate(feature,[{opacity:.25,clipPath:'inset(4% 3% round 26px)'},{opacity:1,clipPath:'inset(0 round 0)'}],690,65);
-  reveal(all('.reveal,.next',content),detail,signal);
+  animate($('.casetitle',content),lift,340);
+  animate($('.caseintro p',content),lift,350,30);
+  if($('.contents',content))animate($('.contents',content),lift,340,50);
+  else animate(feature,[{opacity:.25,clipPath:'inset(4% 3% round 26px)'},{opacity:1,clipPath:'inset(0 round 0)'}],410,50);
+  reveal(all('.reveal:not(.chapter),.note,.reel,.next,.pan-window',content),detail,signal);
   progress();
 }
 
 function route(){
-  const id=location.hash.split('/')[1];
+  const key=location.hash.split('/')[1];
+  const id=key==='au'?'vantage':key==='visual'?'cloud':key;
+  const chapter=id==='cloud'?(key==='visual'?4:cloudPaths.indexOf(location.hash.split('/')[2])+1):0;
+  if(key!==id&&location.hash.startsWith('#project/'))history.replaceState(history.state,'','#project/'+id+(chapter?'/'+cloudPaths[chapter-1]:''));
   const tpl=location.hash.startsWith('#project/')&&id&&document.getElementById('case-'+id);
   if(!tpl){
-    if(zoom.open)zoom.close();
-    if(detail.open){
-      reader?.abort();zoomImages=[];detail.close();activeId='';lock();content.replaceChildren();document.title=originalTitle;
+    if(zoom.open){keepOpen(zoom);zoom.close()}
+    dismiss(detail,()=>{
+      reader?.abort();zoomImages=[];activeId='';lock();content.replaceChildren();document.title=originalTitle;
       if(origin)origin.focus({preventScroll:true});origin=null;
       window.dispatchEvent(new Event('resumehero'));
-    }
+    });
     return;
   }
-  if(activeId===id&&detail.open)return;
+  keepOpen(detail);
+  if(activeId===id&&detail.open){
+    if(chapter)jumpToChapter(chapter,true);
+    return;
+  }
   reader?.abort();hide();activeId=id;menu(false);
-  if(zoom.open)zoom.close();
+  if(zoom.open){keepOpen(zoom);zoom.close()}
   content.replaceChildren(tpl.content.cloneNode(true));
   translate(content);
   document.title=$('#caseTitle').textContent+' · Momo Li';
   if(!detail.open)detail.showModal();
   lock();detail.scrollTop=0;initCase();$('#caseTitle').focus({preventScroll:true});
+  if(chapter)jumpToChapter(chapter,true);
 }
 function go(e){
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return;
