@@ -494,6 +494,55 @@ function initFeature(feature,signal){
     });
   }
 }
+// Case-study comparisons share the reader's language, motion and lifecycle.
+function initExample(box,signal){
+  const group=$('.seg',box),buttons=all('button',group),panels=all('.example-view',box);
+  lens(group,signal);
+  buttons.forEach((btn,index)=>btn.addEventListener('click',()=>{
+    if(!panels[index].hidden)return;
+    panels.forEach((panel,i)=>{
+      panel.hidden=i!==index;
+      buttons[i].setAttribute('aria-pressed',String(i===index));
+    });
+    animate(panels[index],[{opacity:.36,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],230);
+    animate($('.freq-bar',panels[index]),[{scale:'.12 1'},{scale:'1 1'}],320);
+  },{signal}));
+  const bind=$('[data-rebind]',box);
+  if(bind)bind.addEventListener('click',()=>{
+    const active=box.classList.toggle('is-bound');
+    bind.setAttribute('aria-pressed',String(active));
+    animate($('.example-view:not([hidden]) .sample-disabled',box),[{scale:'.965'},{scale:'1'}],220);
+  },{signal});
+  // One state, both device layouts. This is a local illustration only.
+  const checks=all('input',box),previewButtons=all('.review-order',box);
+  if(!checks.length)return;
+  const update=preview=>{
+    for(const btn of previewButtons){
+      btn.setAttribute('aria-pressed',String(preview));
+      const label=$('span',btn);
+      label.dataset.en=preview?'Edit order':'Preview order';
+      label.dataset.zh=preview?'返回编辑':'预览订单';
+      label.textContent=label.dataset[lang];
+      const sheet=btn.parentElement;
+      $('label',sheet).hidden=preview;
+      $('.amount-row',sheet).hidden=preview;
+      $('.summary-row',sheet).hidden=!preview;
+      all('.summary-row small',sheet).forEach((el,i)=>el.hidden=i!==Number(checks[0].checked));
+    }
+  };
+  for(const input of checks)input.addEventListener('change',()=>{
+    checks.forEach(other=>other.checked=input.checked);
+  },{signal});
+  for(const btn of previewButtons){
+    btn.insertAdjacentHTML('beforebegin','<div class="summary-row" hidden>1.00 Lots<small><span data-en="Confirmation off" data-zh="未开启下单确认"></span></small><small><span data-en="Confirmation on" data-zh="已开启下单确认"></span></small></div>');
+    translate(btn.previousElementSibling);
+    btn.addEventListener('click',()=>{
+      update(btn.getAttribute('aria-pressed')!=='true');
+      animate(btn.parentElement,lift,190);
+    },{signal});
+  }
+}
+
 function initCase(){
   reader=new AbortController();
   const {signal}=reader;
@@ -510,6 +559,7 @@ function initCase(){
     if(btn)showZoom(zoomImages.indexOf(photos.get(btn.dataset.full)));
   },{signal});
   all('.reel',content).forEach(initReel);
+  all('[data-example]',content).forEach(box=>initExample(box,signal));
   all('.feature',content).forEach(el=>initFeature(el,signal));
   all('[data-jump]',content).forEach(btn=>btn.addEventListener('click',()=>{
     const n=Number(btn.dataset.jump);
