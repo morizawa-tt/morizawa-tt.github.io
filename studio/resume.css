@@ -57,3 +57,20 @@ body.cv{background:white;font-size:10.5pt;line-height:1.48}
 .cv .personal{margin-top:4mm}.cv aside{margin-top:5mm;border:1px solid #cfc9df;padding:4mm 6mm}.cv aside h4{margin-bottom:3mm}
 .cv .previous{font-size:24pt;margin:8mm 0 6mm}.cv .past,.cv .more{padding-block:5.6mm;gap:6mm}.cv .past h3{font-size:12pt}
 }
+
+.cv .summary span{display:block}
+.cv .summary span+span,.cv .past p+p{margin-top:.55em}
+@media print, screen and (min-width:621px){
+ .cv .outcomes{display:grid;grid-template-columns:.92fr 1.16fr 1fr max-content;gap:12px;align-items:start}
+ .cv .outcomes p{text-wrap:balance}
+}
+@media screen and (min-width:621px) and (max-width:850px){
+ .cv .outcomes b{font-size:1.83em}
+}
+@media print{
+ .cv .past,.cv .more{padding-block:4.4mm}
+ .cv .summary span+span,.cv .past p+p{margin-top:1.4mm}
+ .cv .past time{white-space:nowrap}
+ .cv .more a.jump[href^="mailto:"]{display:inline;color:inherit}
+ .cv .more h4:has(+p>button.jump),.cv .more p:has(>button.jump){display:none}
+}

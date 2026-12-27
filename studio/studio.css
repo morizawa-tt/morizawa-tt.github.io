@@ -892,3 +892,9 @@ html:has(body.quiet){scroll-behavior:auto}
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+
+/* Review figures belong to the individual Cloudwise product. */
+.product-review{margin-top:1.55em;align-items:stretch}
+.product-review>div{justify-content:flex-end;padding-inline:clamp(5px,.75vw,18px)}
+.product-review dd{font-size:clamp(29px,3vw,52px);white-space:nowrap}
+.product-review dt{font-size:clamp(13px,1vw,17px);text-wrap:balance}
