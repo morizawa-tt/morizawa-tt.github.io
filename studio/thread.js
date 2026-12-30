@@ -189,11 +189,11 @@ let frame=0,time=0,last=0,from=0,target=0,blend=1,drag=null,x=0,y=0,vx=0,vy=0,mx
 let scroll=0,visible=true,dirty=true;
 const motion=()=>!document.body.classList.contains('quiet');
 function schedule(){
-  if(!frame&&visible&&!document.hidden&&!document.querySelector('dialog[open]'))frame=requestAnimationFrame(tick);
+  if(!frame&&visible&&!document.hidden&&!document.body.classList.contains('locked'))frame=requestAnimationFrame(tick);
 }
 function tick(now){
   frame=0;
-  if(!visible||document.hidden||document.querySelector('dialog[open]'))return;
+  if(!visible||document.hidden||document.body.classList.contains('locked'))return;
   const moving=motion();
   if(!dirty&&!drag&&now-last<(gl?20:44)){schedule();return}
   const dt=min(.052,max(.001,(now-last)*.001));last=now;
@@ -266,7 +266,7 @@ if('ResizeObserver' in window)new ResizeObserver(resize).observe(canvas);else ad
 addEventListener('scroll',watch,{passive:true});
 addEventListener('pageshow',watch);document.addEventListener('visibilitychange',schedule);
 addEventListener('motionchange',()=>{mx=my=px=py=vx=vy=0;watch()});
-addEventListener('resumehero',watch);
+addEventListener('overlaychange',watch);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();hero.classList.remove('rendered');visible=false});
 canvas.addEventListener('webglcontextrestored',()=>{draw=gpu(gl,canvas);watch()});
 watch();resize();

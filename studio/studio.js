@@ -27,7 +27,7 @@ function language(){
 }
 on('#language',()=>{lang=word('en','zh');save('lang',lang);language()});
 language();
-// The résumé and portfolio share the preference even after a back/forward restore.
+// Check for language changes made in other tabs.
 addEventListener('pageshow',e=>{
   if(!e.persisted)return;
   const saved=read('lang');
@@ -36,6 +36,7 @@ addEventListener('pageshow',e=>{
 on('#print',()=>window.print());
 if(!$('.cover'))return;
 const body=document.body,nav=$('.nav'),mobile=$('#mobileNav'),burger=$('#mobileMenu'),detail=$('#detail'),zoom=$('#zoom'),content=$('#case');
+const cv=$('#resume-view'),cvLinks=all('a[href="#resume"]');
 const system=matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>body.classList.contains('quiet');
 function motion(quiet){
@@ -51,7 +52,7 @@ function time(){if(!document.hidden)$('#clock').textContent=clock.format(new Dat
 time();setInterval(time,1000);
 function sound(detail){document.dispatchEvent(new CustomEvent('studiocue',{detail}))}
 function lock(){
-  const locked=!mobile.hidden||detail.open;
+  const locked=!mobile.hidden||detail.open||!cv.hidden;
   if(locked===body.classList.contains('locked'))return;
   body.classList.toggle('locked',locked);
   window.dispatchEvent(new Event('overlaychange'));
@@ -59,26 +60,31 @@ function lock(){
 function menu(open){
   if(open===mobile.hidden)sound(open?'open':'close');
   burger.setAttribute('aria-expanded',String(open));mobile.hidden=!open;nav.classList.toggle('open',open);lock();
-  document.querySelector('main').inert=open;document.querySelector('footer').inert=open;
+  $('main').inert=$('footer').inert=open||!cv.hidden;
+  cv.inert=open;
 }
 on('#mobileMenu',()=>menu(mobile.hidden));
 all('#mobileNav a,.nav a').forEach(el=>el.addEventListener('click',()=>menu(false)));
 addEventListener('keydown',e=>{
-  if(!mobile.hidden&&e.key==='Escape'){menu(false);burger.focus()}
+  if(e.key!=='Escape'||detail.open||e.repeat)return;
+  if(!mobile.hidden){menu(false);burger.focus()}
+  else if(!cv.hidden)leaveResume();
 });
 addEventListener('resize',()=>{if(innerWidth>760&&!mobile.hidden)menu(false)});
 const links=all('.nav nav a'),sections=links.map(a=>$(a.hash));
 let y=0,scheduled=false;
 function scroll(){
-  scheduled=false;const v=Math.max(0,window.scrollY);
+  scheduled=false;const v=Math.max(0,cv.hidden?window.scrollY:cv.scrollTop);
   nav.classList.toggle('pinned',v>32);
-  if(Math.abs(v-y)>5||v===0){nav.classList.toggle('tucked',v>innerHeight*.67&&v>y&&!reduced());y=v}
+  if(!cv.hidden||Math.abs(v-y)>5||v===0){nav.classList.toggle('tucked',cv.hidden&&v>innerHeight*.67&&v>y&&!reduced());y=v}
   let at=-1;
-  sections.forEach((el,i)=>{if(el.getBoundingClientRect().top<=innerHeight*.35)at=i});
+  if(cv.hidden)sections.forEach((el,i)=>{if(el.getBoundingClientRect().top<=innerHeight*.35)at=i});
   links.forEach((a,i)=>i===at?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
 }
 function req(){if(!scheduled){scheduled=true;requestAnimationFrame(scroll)}}
-addEventListener('scroll',req,{passive:true});addEventListener('resize',req);scroll();
+addEventListener('scroll',req,{passive:true});
+cv.addEventListener('scroll',req,{passive:true});
+addEventListener('resize',req);scroll();
 
 const gallery=$('.gallery'),viewBtns=all('[data-view]'),point=$('#point'),peek=$('#peek');
 const fine=matchMedia('(hover:hover) and (pointer:fine)');
@@ -577,16 +583,76 @@ function initCase(){
   progress();
 }
 
+// Keep the header, sound graph and portfolio scroll position alive across views.
+const baseTitle=()=>cv.hidden?originalTitle:word('Momo Li — 简历','Momo Li — Résumé');
+let cvOrigin=null,cvPosition=0;
+document.addEventListener('studiolanguagechange',()=>{if(!detail.open)document.title=baseTitle()});
+function showResume(open){
+  if(open!==cv.hidden)return;
+  if(!open)cvPosition=cv.scrollTop;
+  cv.hidden=!open;
+  body.classList.toggle('reading-cv',open);
+  cvLinks.forEach(a=>open?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  hide();menu(false);
+  if(open){
+    cv.scrollTop=cvPosition;
+    if(!detail.open)cv.focus({preventScroll:true});
+    animate($('.cv-pages',cv),lift,230);
+  }else{
+    y=window.scrollY;
+    if(!detail.open)(cvOrigin||$('.nav .resume')).focus({preventScroll:true});
+  }
+  scroll();
+  document.title=baseTitle();
+}
+function plainClick(e){return !(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)}
+cvLinks.forEach(a=>a.addEventListener('click',e=>{
+  if(!plainClick(e))return;
+  e.preventDefault();
+  if(!cv.hidden){
+    cv.scrollTo({top:0,behavior:reduced()?'instant':'smooth'});
+    cv.focus({preventScroll:true});return;
+  }
+  cvOrigin=mobile.contains(a)?burger:a;
+  cvPosition=0;
+  history.pushState({resume:true},'','#resume');
+  route();
+}));
+function portfolioSection(hash,replace=false){
+  if(replace)history.replaceState(null,'',hash);
+  else history.pushState(null,'',hash);
+  route();
+  $(hash).scrollIntoView({behavior:'instant'});
+  // A deliberate section jump should leave the navigation in view.
+  y=window.scrollY;
+  nav.classList.remove('tucked');
+  scroll();
+}
+function leaveResume(){
+  if(history.state?.resume){history.back();return}
+  // Direct links have no previous portfolio entry in this tab.
+  portfolioSection('#about',true);
+}
+on('#cv-back',e=>{if(plainClick(e)){e.preventDefault();leaveResume()}});
+all('.nav a:not(.resume),#mobileNav a:not([href="#resume"]),.skip,.cv .strip a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    if(cv.hidden||!plainClick(e))return;
+    e.preventDefault();
+    portfolioSection(a.hash);
+  });
+});
+
 function route(){
   const key=location.hash.split('/')[1];
   const id=key==='au'?'vantage':key==='visual'?'cloud':key;
   const chapter=id==='cloud'?(key==='visual'?4:cloudPaths.indexOf(location.hash.split('/')[2])+1):0;
   if(key!==id&&location.hash.startsWith('#project/'))history.replaceState(history.state,'','#project/'+id+(chapter?'/'+cloudPaths[chapter-1]:''));
   const tpl=location.hash.startsWith('#project/')&&id&&document.getElementById('case-'+id);
+  showResume(location.hash==='#resume'||!!(tpl&&history.state?.fromCV));
   if(!tpl){
     if(zoom.open){keepOpen(zoom);zoom.close()}
     dismiss(detail,()=>{
-      reader?.abort();zoomImages=[];activeId='';lock();content.replaceChildren();document.title=originalTitle;
+      reader?.abort();zoomImages=[];activeId='';lock();content.replaceChildren();document.title=baseTitle();
       if(origin)origin.focus({preventScroll:true});origin=null;
       window.dispatchEvent(new Event('resumehero'));
     });
@@ -608,10 +674,10 @@ function route(){
   if(chapter)jumpToChapter(chapter,true);
 }
 function go(e){
-  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return;
+  if(!plainClick(e))return;
   e.preventDefault();const link=e.currentTarget;
   if(!detail.open){
-    origin=link;history.pushState({momo:true},'',link.hash);
+    origin=link;history.pushState({momo:true,fromCV:!cv.hidden},'',link.hash);
   }else history.replaceState(history.state,'',link.hash);
   route();
 }
@@ -620,7 +686,7 @@ function back(){
   history.replaceState(null,'','#work');route();
   $('#work').scrollIntoView({behavior:'instant'});
 }
-all('.project').forEach(a=>a.addEventListener('click',go));
+all('.project,.cv a[href^="#project/"]').forEach(a=>a.addEventListener('click',go));
 on('[data-back]',back);detail.addEventListener('cancel',e=>{e.preventDefault();back()});
 addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey||!detail.open)return;
