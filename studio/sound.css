@@ -1,0 +1,66 @@
+/* Keep the sound switch reachable in the header and each native dialog. */
+.sound-switch,.utilities .sound-switch{
+  display:grid;place-items:center;flex:none;width:42px;min-height:44px;
+  color:var(--lime);position:relative;isolation:isolate;touch-action:manipulation;
+  border-radius:50%;transition:color .18s,scale .22s var(--spring)
+}
+.sound-switch::before{
+  content:"";position:absolute;inset:4px 3px;border-radius:50%;opacity:0;
+  box-shadow:var(--rim);background:var(--sheen);transition:opacity .2s;z-index:-1
+}
+.sound-switch span{height:22px;width:23px;position:relative;display:flex;align-items:center;justify-content:space-between}
+.sound-switch i{background:currentColor;display:block;border-radius:3px;width:2.5px;height:var(--h);transform:scaleY(.78);transition:height .2s,transform .2s}
+.sound-switch i:nth-child(1){--h:8px;--phase:-.25s}
+.sound-switch i:nth-child(2){--h:17px;--phase:-.46s}
+.sound-switch i:nth-child(3){--h:22px;--phase:-.71s}
+.sound-switch i:nth-child(4){--h:14px;--phase:-.11s}
+.sound-switch i:nth-child(5){--h:9px;--phase:-.83s}
+.sound-switch[aria-checked="false"]{color:var(--muted)}
+.sound-switch[aria-checked="false"] i{height:4px}
+.sound-switch span:after{content:"";position:absolute;width:25px;height:1.7px;background:currentColor;left:-1px;top:10px;rotate:-45deg;scale:0 1;border-radius:1em;transition:scale .2s}
+.sound-switch[aria-checked="false"] span:after{scale:1 1}
+@media (prefers-reduced-motion:no-preference){
+  body:not(.quiet) .sound-switch.playing i{animation:momo-level 1.18s var(--phase) ease-in-out infinite alternate}
+}
+@keyframes momo-level{0%,100%{transform:scaleY(.47)}30%{transform:scaleY(.86)}55%{transform:scaleY(.6)}77%{transform:scaleY(1)}}
+@media (hover:hover){.sound-switch:is(:hover,:focus-visible)::before{opacity:1}}
+.sound-switch:active{scale:.89}
+.nav .sound-switch{margin-right:-.55vw}
+.cvbar .sound-switch{margin-right:-1.6vw}
+@media(min-width:761px) and (max-width:970px){.nav .bound{gap:2vw}.nav .utilities{gap:1vw}.nav nav{gap:2.7vw}}
+@media(max-width:760px){
+  .nav .sound-switch{margin-right:0}
+  .nav .utilities{gap:1.1vw}
+  .sound-switch,.utilities .sound-switch{width:38px}
+  .sound-switch span{scale:.87}
+  .casebar .sound-switch{margin-right:-2px}
+  .cvbar .sound-switch{margin-right:0}
+  #case-language{width:37px;flex:none}
+  #case-no,#case-name{white-space:nowrap}
+}
+@media(max-width:430px){
+  .nav .bound{gap:3px}
+  .nav .utilities{gap:3px}
+  .nav .brand{font-size:clamp(1rem,4.72vw,1.24rem)}
+  .case-index{gap:7px}
+  .casebar .close span{position:absolute;clip-path:inset(100%)}
+  .cvbar nav{gap:1.6vw}
+  .cvbar .action{padding-inline:.85em}
+}
+@media(max-width:366px){
+  .nav .utilities{gap:0}
+  .nav .utilities .resume{font-size:.8rem;padding-inline:.8em}
+  .nav .utilities #language{min-width:30px}
+  .nav .utilities #mobileMenu{width:33px}
+  .nav .brand{gap:.22em}
+  .nav .brand svg{width:1.4em}
+  .cvbar nav{font-size:12px;gap:2px;white-space:nowrap}
+  .cvbar #language{min-width:30px}
+  .cvbar .action{font-size:12px;padding-inline:.75em}
+  .cvbar .brand svg{width:28px}
+  .case-index,.casebar{gap:4px}
+  #case-language{width:34px}
+  #case-no{font-size:11px}
+  #case-name{font-size:14px}
+}
+@media print{.sound-switch{display:none!important}}

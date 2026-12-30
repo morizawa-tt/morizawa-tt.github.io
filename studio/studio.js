@@ -49,6 +49,7 @@ system.addEventListener?.('change',()=>motion(system.matches||read('pause')==='t
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function time(){if(!document.hidden)$('#clock').textContent=clock.format(new Date())}
 time();setInterval(time,1000);
+function sound(detail){document.dispatchEvent(new CustomEvent('studiocue',{detail}))}
 function lock(){
   const locked=!mobile.hidden||detail.open;
   if(locked===body.classList.contains('locked'))return;
@@ -56,6 +57,7 @@ function lock(){
   window.dispatchEvent(new Event('overlaychange'));
 }
 function menu(open){
+  if(open===mobile.hidden)sound(open?'open':'close');
   burger.setAttribute('aria-expanded',String(open));mobile.hidden=!open;nav.classList.toggle('open',open);lock();
   document.querySelector('main').inert=open;document.querySelector('footer').inert=open;
 }
@@ -318,6 +320,7 @@ function keepOpen(dialog){
 }
 function dismiss(dialog,done){
   if(!dialog.open||exits.has(dialog))return;
+  sound('close');
   const end=()=>{exits.delete(dialog);dialog.close();done?.()};
   if(reduced()||system.matches||!dialog.animate){end();return}
   const fx=dialog.animate([{opacity:1},{opacity:0}],{duration:145,easing:'ease-out'});
@@ -339,6 +342,7 @@ function showZoom(n){
   big.alt=title;big.src=$('img',source).src;
   $('#caption').textContent=title;
   fit(false);
+  sound(zoom.open?'slide':'open');
   if(!zoom.open)zoom.showModal();
   animate(big,[{opacity:.5,scale:'.963'},{opacity:1,scale:1}],235);
 }
@@ -373,6 +377,7 @@ function initReel(reel){
     const next=Math.min(total-1,Math.max(0,Math.round(track.scrollLeft/Math.max(track.clientWidth,1))));
     if(next===selected)return;
     selected=next;
+    sound('slide');
     animate($('figcaption',slides[selected]),lift,310);
     counter.textContent=pad(selected+1)+' / '+pad(total);
   }
@@ -457,7 +462,9 @@ function initFeature(feature,signal){
     let front=0,touch=null,ignoreClick=false;
     const names=prints.map(btn=>[btn.dataset.labelEn,btn.dataset.labelZh]);
     function show(i){
-      front=(i+prints.length)%prints.length;
+      const next=(i+prints.length)%prints.length;
+      if(next!==front)sound('slide');
+      front=next;
       prints.forEach((btn,n)=>{
         const pos=(n-front+prints.length)%prints.length;
         btn.dataset.side=['front','next','prev'][pos];
@@ -600,6 +607,7 @@ function route(){
   content.replaceChildren(tpl.content.cloneNode(true));
   translate(content);
   document.title=$('#caseTitle').textContent+' · Momo Li';
+  sound(detail.open?'slide':'open');
   if(!detail.open)detail.showModal();
   lock();detail.scrollTop=0;initCase();$('#caseTitle').focus({preventScroll:true});
   if(chapter)jumpToChapter(chapter,true);
