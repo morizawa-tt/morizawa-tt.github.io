@@ -243,9 +243,9 @@ function lens(group,signal){
 }
 all('.knobs,.switchview').forEach(el=>lens(el));
 const moving=new Set();
-function animate(el,frames,duration=350,delay=0){
+function animate(el,frames,duration=350,delay=0,easing='cubic-bezier(.18,.86,.2,1)'){
   if(!el?.animate||reduced()||system.matches)return;
-  const fx=el.animate(frames,{duration,delay,easing:'cubic-bezier(.18,.86,.2,1)',fill:'backwards'});
+  const fx=el.animate(frames,{duration,delay,easing,fill:'backwards'});
   moving.add(fx);
   fx.onfinish=fx.oncancel=()=>moving.delete(fx);
 }
@@ -255,32 +255,75 @@ addEventListener('motionchange',()=>{
 });
 initPortrait();
 const lift=[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}];
+const readerLift=[{opacity:0,translate:'0 18px'},{opacity:1,translate:'0 0'}];
+const readerEase='cubic-bezier(.3,.08,.25,1)';
+function enterModule(target,root){
+  if(target.matches('.roles,.figures')){
+    [...target.children].forEach((row,i)=>root
+      ?animate(row,readerLift,455,i*45,readerEase)
+      :animate(row,lift,325,i*45));
+  }else if(!root){
+    animate(target,lift,355);
+  }else if(root===cv){
+    animate(target,lift,415,0,readerEase);
+  }else if(target.matches('.reel,.casebody > .feature')){
+    const hero=target.matches('.feature');
+    animate(target,[
+      {opacity:0,translate:'0 14px',clipPath:hero?'inset(4% 3% round 26px)':'inset(3% 0 0 round 14px)'},
+      {opacity:1,translate:'0 0',clipPath:'inset(0 round 0)'}
+    ],540,30,readerEase);
+  }else{
+    animate(target,readerLift,500,0,readerEase);
+    if(target.matches('.note'))animate($('.motif path:last-child',target),[
+      {strokeDasharray:'1',strokeDashoffset:1,opacity:.25,scale:'.83'},
+      {strokeDasharray:'1',strokeDashoffset:0,opacity:1,scale:'1'}
+    ],480,100);
+  }
+}
 function reveal(items,root=null,signal){
-  if(!('IntersectionObserver'in window))return;
-  const watcher=new IntersectionObserver(entries=>{
-    entries.forEach(({target,isIntersecting})=>{
-      if(!isIntersecting)return;
-      watcher.unobserve(target);
+  if(!items.length||!('IntersectionObserver'in window)||reduced()||system.matches)return;
+  const pending=new Set(items);
+  let watcher,compact,resize,margin;
+  function stop(){
+    watcher?.disconnect();compact?.disconnect();resize?.disconnect();
+    for(const el of pending)el.removeAttribute('data-entering');
+    pending.clear();
+  }
+  function enter(entries,observer){
+    if(observer!==watcher&&observer!==compact)return;
+    for(const {target,isIntersecting,intersectionRatio} of entries){
+      if(!isIntersecting||(observer===compact&&intersectionRatio<.9)||!pending.delete(target))continue;
+      watcher.unobserve(target);compact?.unobserve(target);
       target.removeAttribute('data-entering');
-      if(target.matches('.note')){
-        animate(target,lift,350);
-        const accent=$('.motif path:last-child',target);
-        animate(accent,[
-          {strokeDasharray:'1',strokeDashoffset:1,opacity:.25,scale:'.83'},
-          {strokeDasharray:'1',strokeDashoffset:0,opacity:1,scale:'1'}
-        ],450,85);
-      }else if(target.matches('.reel')){
-        animate(target,[{opacity:.12,clipPath:'inset(4% 0 0 round 14px)'},{opacity:1,clipPath:'inset(0 round 14px)'}],400,35);
-      }else if(target.matches('.roles,.figures')){
-        [...target.children].forEach((row,i)=>animate(row,lift,325,i*45));
-      }else animate(target,lift,355);
-    });
-  },{root,rootMargin:'0px 0px -4% 0px'});
-  items.forEach(el=>{
-    if(root&&!reduced()&&!system.matches)el.setAttribute('data-entering','');
-    watcher.observe(el);
-  });
-  signal?.addEventListener('abort',()=>watcher.disconnect(),{once:true});
+      enterModule(target,root);
+    }
+    if(!pending.size)stop();
+  }
+  function observe(){
+    if(!pending.size)return;
+    // Measure the actual reader height, including when a phone rotates.
+    const fraction=root===cv ? .15 : .2;
+    const inset=root?Math.round(Math.min(root.clientHeight*fraction,210)):0;
+    const next=root?'0px 0px -'+inset+'px 0px':'0px 0px -4% 0px';
+    if(next===margin)return;
+    margin=next;
+    watcher?.disconnect();
+    watcher=new IntersectionObserver(enter,{root,rootMargin:margin});
+    for(const el of pending)watcher.observe(el);
+  }
+  if(root){
+    // Short rows and the last link can fit on screen before reaching the main line.
+    compact=new IntersectionObserver(enter,{root,threshold:.9});
+    for(const el of pending){
+      el.setAttribute('data-entering','');
+      compact.observe(el);
+    }
+    resize=new ResizeObserver(observe);
+    resize.observe(root);
+    signal.addEventListener('abort',stop,{once:true});
+    addEventListener('motionchange',()=>{if(reduced()||system.matches)stop()},{signal});
+  }
+  observe();
 }
 reveal(all('.folio .sectionhead,.gallery .project-name,.kit-tabs,.roles,footer .contact,footer .email'));
 const glass='.lens,.casebar,.knobs,.switchview,.nav .bound,.resume,.zoomfoot';
@@ -554,7 +597,6 @@ function initExample(box,signal){
 function initCase(){
   reader=new AbortController();
   const {signal}=reader;
-  const feature=$('.feature',content);
   $('#case-no').textContent=pad(all('.project').findIndex(el=>el.dataset.key===activeId)+1)+' / '+pad(all('.project').length);
   $('#case-name').textContent=$('#caseTitle').textContent;
   const photos=new Map();
@@ -577,15 +619,14 @@ function initCase(){
   $('.next',content).addEventListener('click',go);
   animate($('.casetitle',content),lift,340);
   animate($('.caseintro p',content),lift,350,30);
-  if($('.contents',content))animate($('.contents',content),lift,340,50);
-  else animate(feature,[{opacity:.25,clipPath:'inset(4% 3% round 26px)'},{opacity:1,clipPath:'inset(0 round 0)'}],410,50);
-  reveal(all('.reveal:not(.chapter),.note,.reel,.next,.pan-window',content),detail,signal);
+  const blocks=all('.contents,.feature,.reveal:not(.chapter,.character),.note,.reel,.next,.character > div:first-child,.product-review',content);
+  reveal(blocks,detail,signal);
   progress();
 }
 
 // Keep the header, sound graph and portfolio scroll position alive across views.
 const baseTitle=()=>cv.hidden?originalTitle:word('Momo Li — 简历','Momo Li — Résumé');
-let cvOrigin=null,cvPosition=0;
+let cvOrigin=null,cvPosition=0,cvReader;
 document.addEventListener('studiolanguagechange',()=>{if(!detail.open)document.title=baseTitle()});
 function showResume(open){
   if(open!==cv.hidden)return;
@@ -598,7 +639,10 @@ function showResume(open){
     cv.scrollTop=cvPosition;
     if(!detail.open)cv.focus({preventScroll:true});
     animate($('.cv-pages',cv),lift,230);
+    cvReader=new AbortController();
+    reveal(all('.current,.role,.duty,.personal,aside,.openlinks,.previous,.past,.more',cv),cv,cvReader.signal);
   }else{
+    cvReader?.abort();
     y=window.scrollY;
     if(!detail.open)(cvOrigin||$('.nav .resume')).focus({preventScroll:true});
   }
