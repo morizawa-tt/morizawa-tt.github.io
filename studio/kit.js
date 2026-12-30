@@ -188,6 +188,7 @@ function render(){
   if(quiz)status();
   requestAnimationFrame(measure);
 }
+let previewMotion;
 function changeTab(to){
   if(to===tab)return;
   inspect();
@@ -197,8 +198,11 @@ function changeTab(to){
   panels.forEach((el,k)=>el.hidden=k!==tab);
   if(tab===2)startChallenge();
   markChanged();render();
+  previewMotion?.cancel();
   if(tab===3)window.dispatchEvent(new Event('kitlayout'));
-  else if(!quiet())preview.animate?.([{opacity:.55,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:310,easing:'ease-out'});
+  else if(!quiet())previewMotion=preview.animate?.([
+    {opacity:.7,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}
+  ],{duration:230,easing:'cubic-bezier(.16,.84,.16,1)'});
 }
 tabs.forEach((b,k)=>{
   b.addEventListener('click',()=>changeTab(k));

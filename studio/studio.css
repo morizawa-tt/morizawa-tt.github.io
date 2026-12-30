@@ -265,8 +265,8 @@ body.quiet *{animation-play-state:paused!important}.quiet .sculpture,.quiet .cov
 .portrait{position:relative;isolation:isolate;aspect-ratio:1;min-width:0;overflow:hidden;background:var(--bg);mask-image:radial-gradient(ellipse,black 56%,transparent 75%)}
 .portrait video,.portrait img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transition:transform .42s var(--ease)}
 .portrait .echo{mix-blend-mode:screen;transform:translateX(calc(var(--offset) - var(--pr,0)*6%))}
-.portrait .left{--offset:-12%;opacity:.22;filter:hue-rotate(65deg)}
-.portrait .right{--offset:12%;opacity:.25;filter:hue-rotate(-20deg)}
+.portrait .left{--offset:-12%;opacity:.16;filter:hue-rotate(65deg)}
+.portrait .right{--offset:12%;opacity:.18;filter:hue-rotate(-20deg)}
 .portrait :is(video,img:not(.echo)){mix-blend-mode:lighten;transform:translateX(calc(4% * var(--pr,0)))}
 .portrait video::-webkit-media-controls-start-playback-button{display:none!important}
 .quiet .portrait{--pr:0!important}
@@ -455,11 +455,27 @@ footer :focus-visible{outline-color:#070708}
 .knobs::before{border-radius:50%;background:linear-gradient(145deg,#faffd435,#dbffa010 65%,#d3ff7038);box-shadow:inset 0 1px 1px #f0ffbcaa,inset 0 -1px 2px #d5ff7b6b,0 0 18px #ceff4320}
 :is(.switchview,.knobs,.seg,.folio-arrows,.casebar,.zoomfoot,.kit-tabs) button{transition:scale .37s var(--spring),color .25s,background .25s}
 :is(.switchview,.knobs,.seg,.folio-arrows,.casebar,.zoomfoot,.kit-tabs) button:active,.nav .resume:active,.feature button.action:active{scale:.92;transition:scale .09s}
+/* All four Playground columns are equal. Follow the panel state directly,
+   without observers, a layout read or an animated left offset. */
 #play .kit-tabs{
- padding:4px;background:linear-gradient(125deg,#ffffff4d,#b1b4c337),#bdc3d17d;
+ --inset:4px;
+ padding:var(--inset);background:linear-gradient(125deg,#ffffff4d,#b1b4c337),#bdc3d17d;
  border:0;border-radius:50px;box-shadow:inset 0 1.5px 2px #7a7e9a32,inset 0 -1px 1px #fffb
 }
-#play .kit-tabs::before{background:linear-gradient(165deg,#fffffffc,#f8f8ff95);box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #fff9,0 3px 8px #383d5c29}
+#play .kit-tabs::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;border-radius:inherit;
+ inset:var(--inset) auto var(--inset) var(--inset);width:calc((100% - 2 * var(--inset)) / 4);
+ background:linear-gradient(165deg,#fffffffc,#f8f8ff95);box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #fff9,0 3px 8px #383d5c29;
+ transform:translateX(0);transition:transform .23s cubic-bezier(.2,.92,.25,1.035)
+}
+#play[data-tab="1"] .kit-tabs::before{transform:translateX(100%)}
+#play[data-tab="2"] .kit-tabs::before{transform:translateX(200%)}
+#play[data-tab="3"] .kit-tabs::before{transform:translateX(300%)}
+#play .kit-tabs small{transition-duration:.16s}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.quiet) #play [role=tabpanel]:not([hidden]){animation:kit-enter .23s var(--ease)}
+}
+@keyframes kit-enter{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:none}}
 #play .kit-tabs button{justify-content:center;min-height:42px;padding-block:.85em}
 #play .kit-tabs button::after{display:none}
 #play .kit-tones{box-shadow:inset 0 1px 3px #20233736,inset 0 -1px 1px #ffffffe0}

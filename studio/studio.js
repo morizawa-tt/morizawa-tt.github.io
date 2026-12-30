@@ -166,8 +166,9 @@ function initPortrait(){
     host.classList.remove('waiting');
     all('.echo',host).forEach((echo,i)=>animate(echo,[
       {translate:(i?-8:8)+'% 0',opacity:0},
-      {translate:(i?2:-2)+'% 0',opacity:.28,offset:.7},
-      {translate:'0 0',opacity:i ? .25 : .22}
+      {translate:(i?2:-2)+'% 0',offset:.7},
+      // End on the layer's CSS opacity without a brighter intermediate frame.
+      {translate:'0 0'}
     ],560,40));
   }
   function sync(){
@@ -234,7 +235,7 @@ function lens(group,signal){
   signal?.addEventListener('abort',()=>{mutation.disconnect();size.disconnect()},{once:true});
   align();requestAnimationFrame(()=>group.classList.add('settled'));
 }
-all('.knobs,.switchview,.kit-tabs').forEach(el=>lens(el));
+all('.knobs,.switchview').forEach(el=>lens(el));
 const moving=new Set();
 function animate(el,frames,duration=350,delay=0){
   if(!el?.animate||reduced()||system.matches)return;
@@ -295,11 +296,6 @@ document.addEventListener('pointerdown',shine,{passive:true});
 $('#mobileMenu').addEventListener('click',()=>{
   if(!mobile.hidden)all('a',mobile).forEach((a,i)=>animate(a,lift,295,i*32+30));
 });
-$('.kit-tabs').addEventListener('click',e=>{
-  const tab=e.target.closest('[data-scene]');
-  if(tab)requestAnimationFrame(()=>animate(document.getElementById(tab.getAttribute('aria-controls')),lift,360));
-});
-
 // Each project owns its listeners and observers until the URL changes.
 const originalTitle=document.title;
 const pad=n=>String(n).padStart(2,'0');
