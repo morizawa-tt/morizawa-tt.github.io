@@ -102,11 +102,10 @@ function cursor(e,kind,el){
   }
   peek.classList.toggle('live',list);
   point.classList.toggle('spinHint',spin);
-  point.textContent=spin?word('拖动旋转','SPIN'):word('打开','OPEN');
   point.classList.toggle('previewBadge',list);
-  let x=e.clientX+(spin?65:0),y=e.clientY+(spin?25:0);
+  let x=e.clientX+(spin?48:0),y=e.clientY+(spin?23:0);
   if(list){
-    // Keep the Open label off the image and inside the viewport.
+    // Anchor the open icon to the preview without clipping it.
     const w=peek.offsetWidth,h=peek.offsetHeight;
     const sx=w*.54+9,sy=h*.57+9;
     const cx=Math.max(sx,Math.min(innerWidth-sx,e.clientX));

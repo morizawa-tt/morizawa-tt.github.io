@@ -1,16 +1,15 @@
-// Portfolio audio. An enabled preference and the browser's autoplay permission are separate.
+// Sound starts only when a visitor explicitly turns it on in this page.
 (() => {
   'use strict';
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
-  const key = 'momo-studio:sound', clock = 'momo-studio:halo-time';
+  const clock = 'momo-studio:halo-time';
   const origin = new URL('assets/', document.currentScript.src);
   const controls = [];
-  let enabled = true, position = 0, leftPage = false;
-  try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
+  let enabled = false, position = 0, leftPage = false;
   try { position = Math.max(0, Number(sessionStorage.getItem(clock)) || 0) % 77.4; } catch {}
   let ctx, master, score, music, bank, loop, startTime, suspendLater, pending, nextHover;
-  let lastFx = -Infinity, lastHover = -Infinity, lastSlide = -Infinity, lastTick = -Infinity;
+  let lastFx = -Infinity, lastHover = -Infinity, lastSlide = -Infinity, lastTick = -Infinity, lastSelect = -Infinity;
   let loadCount = 0, fetching = false, requestTime = -Infinity;
   const here = () => enabled && !document.hidden && !leftPage;
   const running = () => here() && ctx?.state === 'running';
@@ -30,7 +29,7 @@
     for (const button of controls) {
       button.setAttribute('aria-label', zh ? '网站声音' : 'Site sound');
       button.setAttribute('aria-checked', String(enabled));
-      button.title = enabled ? (zh ? '静音' : 'Mute sound') : (zh ? '开启声音' : 'Turn on sound');
+      button.title = enabled ? (zh ? '静音' : 'Mute sound') : (zh ? '开启音乐与音效' : 'Turn on music and sound effects');
       button.classList.toggle('playing', !!(running() && loop));
     }
   }
@@ -70,7 +69,7 @@
     paint();
   }
   async function load(file) {
-    const r = await fetch(new URL(file, origin), {priority: file.endsWith('wav') ? 'auto' : 'low'});
+    const r = await fetch(new URL(file + '?v=halo2', origin), {priority: file.endsWith('wav') ? 'auto' : 'low'});
     if (!r.ok) throw Error('Sound unavailable');
     return ctx.decodeAudioData(await r.arrayBuffer());
   }
@@ -105,7 +104,9 @@
   function sync() {
     clearTimeout(suspendLater);
     if (!here()) {
-      clearTimeout(nextHover);
+      drag = null;
+      fadeTurn();
+      cancelHover();
       pending = null;
       if (ctx) {
         ramp(0, .012);
@@ -123,16 +124,11 @@
     }
     paint();
   }
-  function setEnabled(on, local) {
-    enabled = on;
-    if (local) { try { localStorage.setItem(key, on ? 'on' : 'off'); } catch {} }
+  controls.forEach(b => b.addEventListener('click', () => {
+    enabled = !enabled;
     sync();
-    if (local && on) cue('enable');
-  }
-  controls.forEach(b => b.addEventListener('click', () => setEnabled(!enabled, true)));
-  window.addEventListener('storage', e => {
-    if (e.key === key) setEnabled(e.newValue !== 'off', false);
-  });
+    if (enabled) cue('enable');
+  }));
   function unlock(e) {
     if (!here() || !e.isTrusted || e.target.closest?.('.sound-switch')) return;
     if (e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || e.repeat)) return;
@@ -147,11 +143,10 @@
     try { sessionStorage.setItem(clock, String((position + ctx.currentTime - startTime) % 77.4)); } catch {}
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveTime(); sync(); });
-  window.addEventListener('pagehide', () => { saveTime(); leftPage = true; sync(); });
+  window.addEventListener('pagehide', () => { saveTime(); leftPage = true; enabled = false; sync(); });
   window.addEventListener('pageshow', e => {
     if (e.persisted) {
       leftPage = false;
-      try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
       sync();
     }
   });
@@ -159,8 +154,8 @@
   // Cue sheet for one tiny mono sprite. Segments are separated by silent guards.
   const cues = {
     hover: [0, .093, .109], press: [.16, .192, .175], open: [.4, .56, .198],
-    close: [1, .42, .165], slide: [1.46, .289, .177],
-    enable: [1.8, .666, .22], tick: [2.5, .078, .105]
+    close: [1, .42, .165], slide: [1.46, .257, .142],
+    enable: [1.8, .666, .22], tick: [2.5, .078, .105], select: [2.62, .156, .132]
   };
   function flush() {
     if (!pending || !bank || !running()) return;
@@ -182,9 +177,11 @@
       lastHover = now;
     } else {
       if (kind === 'slide' && now - lastSlide < 175) return;
+      if (kind === 'select' && now - lastSelect < 96) return;
       if (kind === 'tick' && now - lastTick < 95) return;
       if (kind !== 'enable' && now - lastFx < 48) return;
       if (kind === 'slide') lastSlide = now;
+      if (kind === 'select') lastSelect = now;
       if (kind === 'tick') lastTick = now;
       lastFx = now;
     }
@@ -204,6 +201,7 @@
   // Reader and carousel cues are emitted by actual state changes, including keyboard navigation.
   document.addEventListener('studiocue', e => cue(e.detail));
   const target = 'button, a[href], select, [role=tab], #fullstage img';
+  const segments = '[data-form],[data-view],[data-scene],[data-width],.seg button,[data-brand],[data-mode][aria-pressed],[data-icon],[data-slot]';
   const hoverable = matchMedia('(hover:hover) and (pointer:fine)');
   let hoverItem = null;
   function cancelHover() { clearTimeout(nextHover); hoverItem = null; }
@@ -212,7 +210,7 @@
     const el = e.target.closest(target);
     if (el === hoverItem) return;
     cancelHover();
-    if (!el || el.matches(':disabled, .sound-switch, .toy, .sculpture')) return;
+    if (!el || el.matches(':disabled, .sound-switch, .toy, .sculpture') || el.matches(segments)) return;
     hoverItem = el;
     const pan = (e.clientX / innerWidth - .5) * .46;
     nextHover = setTimeout(() => {
@@ -226,8 +224,11 @@
     const item = e.target.closest(target);
     if (!item || item.matches('.sound-switch,.project,.next,[data-back],[data-full],[data-zoom-close],[data-zoom-shift],[data-turn],#mobileMenu,select')) return;
     if (item.matches('.toy,.sculpture') && e.detail) return;
-    if (item.matches('[data-view],[data-scene],[data-jump],[data-width],[data-form],.sculpture')) cue('slide');
-    else cue('press', item.matches('.seg button,.kit-row') ? .93 : 1);
+    if (item.matches(segments)) {
+      if (!item.matches('[aria-pressed=true],[aria-selected=true]')) cue('select');
+    } else if (item.matches('.sculpture')) cue('select');
+    else if (item.matches('[data-jump]')) cue('slide');
+    else cue('press', item.matches('.kit-row') ? .93 : 1);
   }, true);
   document.addEventListener('change', e => {
     if (e.target.matches('select,input[type=checkbox],input[type=color]')) cue('press', .91);
@@ -239,24 +240,67 @@
     cue('tick', .75 + .4 * u);
   });
   document.addEventListener('keydown', e => {
-    if (e.target.matches('[role=tab]') && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) cue('slide');
+    if (e.target.matches('[role=tab]') && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) cue('select');
   });
-  let drag;
+  // Drive one quiet, seamless texture with pointer velocity. Releasing a drag
+  // fades this voice out without playing a second, percussive slide cue.
+  let drag, turn;
+  function fadeTurn() {
+    if (!turn) return;
+    const {voice, amp, timer} = turn;
+    turn = null;
+    clearTimeout(timer);
+    const now = ctx.currentTime;
+    amp.gain.setTargetAtTime(0, now, .042);
+    voice.stop(now + .23);
+  }
+  function rotate(speed) {
+    if (!running() || !bank) return;
+    const now = ctx.currentTime;
+    if (!turn) {
+      const voice = ctx.createBufferSource(), amp = ctx.createGain();
+      voice.buffer = bank;
+      voice.loop = true;
+      voice.loopStart = 2.93;
+      voice.loopEnd = 3.93;
+      amp.gain.value = 0;
+      voice.playbackRate.value = .9;
+      voice.connect(amp).connect(master);
+      voice.start(now, voice.loopStart);
+      turn = {voice, amp};
+    }
+    const k = Math.min(1, speed / 1.2);
+    turn.amp.gain.setTargetAtTime(.013 + k * .036, now, .046);
+    turn.voice.playbackRate.setTargetAtTime(.84 + k * .21, now, .065);
+    clearTimeout(turn.timer);
+    turn.timer = setTimeout(fadeTurn, 86);
+  }
   document.addEventListener('pointerdown', e => {
     cancelHover();
-    if (!e.isPrimary || e.button !== 0) return;
+    if (!here() || !e.isPrimary || e.button !== 0) return;
     const el = e.target.closest('.sculpture,.toy');
-    if (el) drag = {id:e.pointerId, x:e.clientX, y:e.clientY, el};
+    if (el) drag = {id:e.pointerId, x:e.clientX, y:e.clientY, time:e.timeStamp, dist:0, toy:el.matches('.toy')};
+  }, {capture:true, passive:true});
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    const distance = Math.hypot(dx, dy), dt = Math.max(8, e.timeStamp - drag.time);
+    drag.dist += distance;
+    drag.x = e.clientX; drag.y = e.clientY; drag.time = e.timeStamp;
+    if (!drag.toy && drag.dist >= 7 && distance) rotate(distance / dt);
   }, {capture:true, passive:true});
   function release(e) {
     if (!drag || e.pointerId !== drag.id) return;
-    const {el,x,y} = drag;
+    const {dist, toy} = drag;
     drag = null;
+    fadeTurn();
     if (e.type !== 'pointerup') return;
-    const turn = Math.hypot(e.clientX - x, e.clientY - y) >= 7;
-    if (turn) cue('slide', .92, Math.sign(e.clientX - x) * .26);
-    else cue(el.matches('.toy') ? 'press' : 'slide');
+    if (dist < 7) cue(toy ? 'press' : 'select');
+    else if (toy) cue('slide', .92);
   }
-  for (const type of ['pointerup','pointercancel']) document.addEventListener(type, release, {capture:true, passive:true});
-  sync();
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    document.addEventListener(type, release, {capture:true, passive:true});
+  }
+  window.addEventListener('blur', () => { drag = null; fadeTurn(); });
+  paint();
 })();
